@@ -1,0 +1,56 @@
+# OWL vocabulary of the Visual Task Object axis (extends the course project's ontology/core.ttl).
+#
+# STAR-Gen axis V-OBJ, Visual Task Object: the task objects look different, the task stays the same.
+# Factor here: the colors of the blocks and the boxes.
+#
+# A VisualTaskObjectAxis has one ColorMatchingRequirement. It names the blocks, the boxes and the
+# palette of training colors, and asks for at least minEpisodesPerAssignment episodes for every
+# assignment of three different palette colors to the three blocks (60 with 5 colors).
+#
+# Recorded facts (ingest): an Episode has an ObjectColor per block and box (first frame). The class
+# belongs to the Object Properties axis, whose verifier reads the object_color.<name> columns.
+# Derived by the verifier: one ColorAssignment per case (from the spec) and its episodeCount (verify).
+
+@prefix cp:      <http://taica.course/cp/ontology#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<http://taica.course/cp/ontology/visual_task_object> a owl:Ontology ;
+    dcterms:title "Visual Task Object axis (STAR-Gen V-OBJ)"@en ;
+    owl:imports <http://taica.course/cp/ontology> .
+
+cp:VisualTaskObjectAxis a owl:Class ;
+    rdfs:subClassOf
+        cp:GeneralizationAxis ,
+        [ a owl:Restriction ; owl:onProperty cp:hasRequirement ; owl:allValuesFrom cp:ColorMatchingRequirement ] ;
+    rdfs:label "Visual Task Object"@en ;
+    cp:starGenAxis "V-OBJ" ;
+    rdfs:comment "STAR-Gen axis Visual Task Object: the appearance of the task objects changes. Its only factor here is color."@en .
+
+cp:ColorMatchingRequirement a owl:Class ;
+    rdfs:subClassOf
+        cp:AxisRequirement ,
+        [ a owl:Restriction ; owl:onProperty cp:hasPaletteColor ; owl:someValuesFrom cp:PaletteColor ] ,
+        [ a owl:Restriction ; owl:onProperty cp:minEpisodesPerAssignment ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onDataRange xsd:positiveInteger ] ;
+    rdfs:label "Color Matching Requirement"@en ;
+    cp:starGenFactor "object color" ;
+    rdfs:comment "The blocks, the boxes, the training colors, and the minimum number of episodes for every assignment of different colors to the blocks."@en .
+
+cp:PaletteColor a owl:Class ;
+    rdfs:label "Palette Color"@en ;
+    rdfs:comment "A named training color with its linear RGB value, as written to the materials."@en .
+
+cp:ColorAssignment a owl:Class ;
+    rdfs:label "Color Assignment"@en ;
+    rdfs:comment "One case: a palette color for every block. Its name lists the colors in alphabetical order of the block names (bridge, cylinder, triangle) (e.g. \"red-blue-green\"); its episodeCount is added by verify."@en .
+
+cp:hasPaletteColor a owl:ObjectProperty ; rdfs:label "has palette color"@en .
+cp:hasAssignment a owl:ObjectProperty ; rdfs:label "has assignment"@en .
+
+cp:blockName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "block name"@en ;
+    rdfs:comment "Name of a block, as in the dataset column object_color.<name>."@en .
+cp:boxName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "box name"@en ;
+    rdfs:comment "Name of a box, as in the dataset column object_color.<name>."@en .
+cp:minEpisodesPerAssignment a owl:DatatypeProperty ; rdfs:range xsd:positiveInteger ; rdfs:label "minimum episodes per assignment"@en .

@@ -1,0 +1,83 @@
+# SHACL rules of the Visual Task Object axis (dataset side).
+#
+# These rules check every episode on its own: the colors are recorded, and they form a training
+# scene. The names of the colors and the episodes per assignment are computed in coverage.py.
+#
+# Colors are compared as recorded: a block and its box are written from the same RGB value.
+
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+cp: a owl:Ontology ;
+    sh:declare [ sh:prefix "cp" ; sh:namespace "http://taica.course/cp/ontology#"^^xsd:anyURI ] .
+
+# ---- Spec ---------------------------------------------------------------------
+
+cp:VisualTaskObjectAxisShape a sh:NodeShape ;
+    sh:targetClass cp:VisualTaskObjectAxis ;
+    sh:property [ sh:path cp:hasRequirement ; sh:class cp:ColorMatchingRequirement ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+cp:ColorMatchingRequirementShape a sh:NodeShape ;
+    sh:targetClass cp:ColorMatchingRequirement ;
+    sh:property [ sh:path cp:blockName ; sh:datatype xsd:string ; sh:minCount 3 ; sh:maxCount 3 ] ;
+    sh:property [ sh:path cp:boxName ; sh:datatype xsd:string ; sh:minCount 3 ; sh:maxCount 3 ] ;
+    sh:property [ sh:path cp:hasPaletteColor ; sh:class cp:PaletteColor ; sh:minCount 3 ] ;
+    sh:property [ sh:path cp:minEpisodesPerAssignment ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] .
+
+cp:PaletteColorShape a sh:NodeShape ;
+    sh:targetClass cp:PaletteColor ;
+    sh:property [ sh:path cp:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cp:colorR ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cp:colorG ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cp:colorB ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# ---- Episodes -----------------------------------------------------------------
+
+cp:EpisodeObjectColorsShape a sh:NodeShape ;
+    sh:targetClass cp:Dataset ;
+    sh:sparql [
+        sh:message "Episode {?index} has no color for '{?name}'" ;
+        sh:prefixes cp: ;
+        sh:select """
+            SELECT $this ?index ?name WHERE {
+                $this cp:hasEpisode ?episode .
+                ?episode cp:index ?index .
+                ?req a cp:ColorMatchingRequirement ; cp:blockName|cp:boxName ?name .
+                FILTER NOT EXISTS { ?episode cp:hasObjectColor ?color . ?color cp:name ?name . }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "Episode {?index}: no box has the color of '{?block}'" ;
+        sh:prefixes cp: ;
+        sh:select """
+            SELECT $this ?index ?block WHERE {
+                $this cp:hasEpisode ?episode .
+                ?episode cp:index ?index ; cp:hasObjectColor ?c1 .
+                ?req a cp:ColorMatchingRequirement ; cp:blockName ?block .
+                ?c1 cp:name ?block ; cp:colorR ?r ; cp:colorG ?g ; cp:colorB ?b .
+                FILTER NOT EXISTS {
+                    ?episode cp:hasObjectColor ?c2 .
+                    ?c2 cp:name ?box ; cp:colorR ?r ; cp:colorG ?g ; cp:colorB ?b .
+                    ?req2 cp:boxName ?box .
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "Episode {?index}: '{?name1}' and '{?name2}' have the same color; every training episode needs three different block colors and three different box colors" ;
+        sh:prefixes cp: ;
+        sh:select """
+            SELECT $this ?index ?name1 ?name2 WHERE {
+                $this cp:hasEpisode ?episode .
+                ?episode cp:index ?index ; cp:hasObjectColor ?c1 .
+                ?req a cp:ColorMatchingRequirement ; ?kind ?name1, ?name2 .
+                FILTER (?kind IN (cp:blockName, cp:boxName) && STR(?name1) < STR(?name2))
+                ?c1 cp:name ?name1 ; cp:colorR ?r ; cp:colorG ?g ; cp:colorB ?b .
+                ?episode cp:hasObjectColor ?c2 .
+                ?c2 cp:name ?name2 ; cp:colorR ?r ; cp:colorG ?g ; cp:colorB ?b .
+            }
+        """ ;
+    ] .

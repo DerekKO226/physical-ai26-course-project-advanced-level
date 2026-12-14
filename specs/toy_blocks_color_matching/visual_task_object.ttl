@@ -1,0 +1,25 @@
+# Visual Task Object axis (STAR-Gen V-OBJ), factor: color combinations of the blocks and the boxes.
+#
+# At least 2 episodes for each of the 60 assignments of three different training colors to the three
+# blocks. Every block also needs a box of its color, and the three boxes have different colors.
+#
+# The RGB values (linear) must equal TRAIN_COLORS in color_matching/layout.py.
+
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix spec: <http://taica.course/cp/spec/mine#> .
+
+spec:visual_task_object_axis a cp:VisualTaskObjectAxis ;
+    cp:hasRequirement spec:color_matching_requirement .
+
+spec:color_matching_requirement a cp:ColorMatchingRequirement ;
+    # Must match the dataset columns object_color.<name>.
+    cp:blockName "bridge_block" , "cylinder_block" , "triangle_block" ;
+    cp:boxName "box_left" , "box_center" , "box_right" ;
+    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple ;
+    cp:minEpisodesPerAssignment 2 .
+
+spec:red    a cp:PaletteColor ; cp:name "red"    ; cp:colorR 0.80 ; cp:colorG 0.02 ; cp:colorB 0.02 .
+spec:blue   a cp:PaletteColor ; cp:name "blue"   ; cp:colorR 0.02 ; cp:colorG 0.08 ; cp:colorB 0.80 .
+spec:green  a cp:PaletteColor ; cp:name "green"  ; cp:colorR 0.02 ; cp:colorG 0.45 ; cp:colorB 0.05 .
+spec:yellow a cp:PaletteColor ; cp:name "yellow" ; cp:colorR 0.90 ; cp:colorG 0.70 ; cp:colorB 0.02 .
+spec:purple a cp:PaletteColor ; cp:name "purple" ; cp:colorR 0.30 ; cp:colorG 0.03 ; cp:colorB 0.55 .

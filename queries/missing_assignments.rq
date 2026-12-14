@@ -1,0 +1,8 @@
+# Color assignments with fewer dataset episodes than the requirement asks for (after verify).
+SELECT ?assignment ?episodes ?needed WHERE {
+    ?req cp:hasAssignment ?a ; cp:minEpisodesPerAssignment ?min .
+    ?a cp:name ?assignment ; cp:episodeCount ?episodes .
+    FILTER (?episodes < ?min)
+    BIND (?min - ?episodes AS ?needed)
+}
+ORDER BY ?assignment

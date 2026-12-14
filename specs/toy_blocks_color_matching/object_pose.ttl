@@ -1,0 +1,45 @@
+# Object Poses axis (STAR-Gen VB-POSE), factor: object position.
+#
+# Each block starts within +-5 cm of its reference point. That square is divided into 3 x 3 cells,
+# each with at least 5 episodes. Metres, env frame (robot base at the origin).
+#
+# The areas are BLOCK_REFERENCE_XY +- BLOCK_RANGE in color_matching/layout.py.
+
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix spec: <http://taica.course/cp/spec/mine#> .
+
+spec:object_pose_axis a cp:ObjectPoseAxis ;
+    cp:hasRequirement spec:bridge_block_requirement , spec:cylinder_block_requirement , spec:triangle_block_requirement .
+
+spec:bridge_block_requirement a cp:ObjectPositionRequirement ;
+    cp:hasTaskObject spec:bridge_block ;
+    cp:hasAreaConfiguration spec:bridge_block_area ;
+    cp:minEpisodesPerCell 5 .
+spec:bridge_block a cp:TaskObject ; cp:name "bridge_block" .
+spec:bridge_block_area a cp:AreaConfiguration ;
+    cp:hasCoverageGrid spec:bridge_block_grid ;
+    cp:areaXMin 0.525 ; cp:areaXMax 0.625 ;
+    cp:areaYMin 0.15 ; cp:areaYMax 0.25 .
+spec:bridge_block_grid a cp:CoverageGrid ; cp:numCellW 3 ; cp:numCellH 3 .
+
+spec:cylinder_block_requirement a cp:ObjectPositionRequirement ;
+    cp:hasTaskObject spec:cylinder_block ;
+    cp:hasAreaConfiguration spec:cylinder_block_area ;
+    cp:minEpisodesPerCell 5 .
+spec:cylinder_block a cp:TaskObject ; cp:name "cylinder_block" .
+spec:cylinder_block_area a cp:AreaConfiguration ;
+    cp:hasCoverageGrid spec:cylinder_block_grid ;
+    cp:areaXMin 0.525 ; cp:areaXMax 0.625 ;
+    cp:areaYMin -0.05 ; cp:areaYMax 0.05 .
+spec:cylinder_block_grid a cp:CoverageGrid ; cp:numCellW 3 ; cp:numCellH 3 .
+
+spec:triangle_block_requirement a cp:ObjectPositionRequirement ;
+    cp:hasTaskObject spec:triangle_block ;
+    cp:hasAreaConfiguration spec:triangle_block_area ;
+    cp:minEpisodesPerCell 5 .
+spec:triangle_block a cp:TaskObject ; cp:name "triangle_block" .
+spec:triangle_block_area a cp:AreaConfiguration ;
+    cp:hasCoverageGrid spec:triangle_block_grid ;
+    cp:areaXMin 0.525 ; cp:areaXMax 0.625 ;
+    cp:areaYMin -0.25 ; cp:areaYMax -0.15 .
+spec:triangle_block_grid a cp:CoverageGrid ; cp:numCellW 3 ; cp:numCellH 3 .

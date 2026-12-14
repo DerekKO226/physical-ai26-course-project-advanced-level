@@ -1,0 +1,18 @@
+# Image Augmentations axis (STAR-Gen V-AUG), factor: lighting.
+#
+# Intensity 4500-5500 in 3 bins and color temperature 5300-5900 K in 2 bins, at least 2 episodes per cell.
+# The ranges are those of the light_conditions event in toy_blocks_color_matching_env_cfg.py.
+
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix spec: <http://taica.course/cp/spec/mine#> .
+
+spec:image_augmentation_axis a cp:ImageAugmentationAxis ;
+    cp:hasRequirement spec:light_requirement .
+
+spec:light_requirement a cp:LightingRequirement ;
+    # Must match the dataset column lighting.light.
+    cp:lightName "light" ;
+    cp:intensityMin 4500.0 ; cp:intensityMax 5500.0 ;
+    cp:colorTemperatureMin 5300.0 ; cp:colorTemperatureMax 5900.0 ;
+    cp:numBinsIntensity 3 ; cp:numBinsColorTemperature 2 ;
+    cp:minEpisodesPerCell 2 .
