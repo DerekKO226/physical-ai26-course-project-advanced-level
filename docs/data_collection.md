@@ -1,7 +1,8 @@
 # Data Collection
 
-Goal: 180 episodes in one LeRobot v3 dataset, evenly spread over the 60 color cases, about 90% from the state machine
-and 10% from the keyboard. Steps 1, 2 and 3 run in the simulator shell, steps 4 and 5 in the general shell.
+Goal: 180 episodes in one LeRobot v3 dataset, evenly spread over the 60 color cases, all recorded by the state machine
+(the proposal planned about 10% from the keyboard; we dropped that). Steps 1, 2 and 3 run in the simulator shell,
+steps 4 and 5 in the general shell.
 
 ```bash
 export REPO_ID=<hf_user>/toy-blocks-color-matching
@@ -22,15 +23,12 @@ condition.
 
 ## 2. Round 1: 120 episodes
 
-Record the keyboard episodes first (about 12 of the 120), then let the state machine record the rest:
-
 ```bash
-python scripts/teleop.py --enable_cameras --round 1 --repo_id $REPO_ID --num_demos 12
 python scripts/datagen/generate.py --enable_cameras --headless --round 1 --repo_id $REPO_ID
 ```
 
-Both scripts read the dataset at start, print how many episodes are missing, and continue from there. They stop when
-every case has its 2 episodes. Run them one at a time: they write the same dataset.
+The script reads the dataset at start, prints how many episodes are missing, and continues from there. It stops when
+every case has its 2 episodes. Run one recording script at a time: they write the same dataset.
 
 | Option | Meaning |
 |---|---|
@@ -43,15 +41,15 @@ every case has its 2 episodes. Run them one at a time: they write the same datas
 Stop with Ctrl+C: the dataset is closed and the next run continues. A process ended with `kill -9` leaves a dataset that
 cannot be loaded.
 
-**Keyboard.** The script prints the key table. **B** starts an episode, **N** saves it, **R** discards it. **N** is
-refused while a block is not in the box of its color; press **B** to go on. An episode is discarded after 60 seconds.
+**Keyboard.** `scripts/teleop.py` takes the same options except `--num_envs`; no episode of our dataset uses it. It
+prints the key table. **B** starts an episode, **N** saves it, **R** discards it. **N** is refused while a block is not
+in the box of its color; press **B** to go on. An episode is discarded after 60 seconds.
 
 ## 3. Round 2: 60 more episodes
 
 Only after round 1 is verified (step 4) and the models are trained on it. Episodes 0 to 119 stay round 1.
 
 ```bash
-python scripts/teleop.py --enable_cameras --round 2 --repo_id $REPO_ID --num_demos 6
 python scripts/datagen/generate.py --enable_cameras --headless --round 2 --repo_id $REPO_ID
 ```
 

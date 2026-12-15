@@ -2,7 +2,7 @@
 
 A case is one assignment of three different training colors to the three blocks (60 in total). The
 planner is given the episodes already in the dataset and queues what is still missing, so an
-interrupted session, the keyboard episodes and round 2 all continue from the same state.
+interrupted session and round 2 continue from the same state.
 """
 
 from __future__ import annotations
