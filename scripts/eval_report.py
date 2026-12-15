@@ -2,7 +2,8 @@
 
     python scripts/eval_report.py outputs/eval/*.jsonl [--plan eval/evaluation.ttl] [--out report.md]
 
-Prints the SHACL findings, then Markdown tables per checkpoint (the rollout's --policy_checkpoint_path):
+Prints the SHACL findings, then Markdown tables per checkpoint (the rollout's --policy_checkpoint_path) and block
+shapes (the all-bridge ablation gets its own section):
 success rate with its 95% Wilson interval, generalization gap, color matching, placement, completion time,
 failure causes, and color matching per block color. Run it in the general shell (source scripts/gen_env.sh).
 """
@@ -21,10 +22,10 @@ parser.add_argument("--out", type=Path, help="Also write the report to this file
 args = parser.parse_args()
 
 logs = [read_log(p) for p in args.logs]
-pairs = [(log.checkpoint, log.setting) for log in logs]
+pairs = [(log.group, log.setting) for log in logs]
 twice = sorted({p for p in pairs if pairs.count(p) > 1})
 if twice:
-    sys.exit(f"More than one log for the same checkpoint and test: {twice}; pass one of each")
+    sys.exit(f"More than one log for the same checkpoint, shapes and test: {twice}; pass one of each")
 text = report(logs, list(SETTINGS), check_logs(args.plan, logs))  # in_distribution first: the gap's base
 print(text)
 if args.out:

@@ -12,7 +12,7 @@ import color_verification  # noqa: F401
 from color_matching.evaluation import EPISODES, SEED, SETTINGS, combinations, eval_plan
 from color_matching.layout import BLOCK_HEIGHT, BLOCKS, BOXES, COLORS
 from color_matching.planner import CollectionPlanner
-from color_verification.evaluation import check_logs, metrics, read_log, wilson
+from color_verification.evaluation import check_logs, metrics, read_log, report, wilson
 from data_verification import compare_store, ingest_dataset
 from data_verification.graph import CP
 
@@ -53,8 +53,10 @@ def test_plan_file_matches_the_code():
     assert declared == SETTINGS
 
 
-def write_log(path, setting, scenes, seed=SEED, outcome=None, length=60.0):
+def write_log(path, setting, scenes, seed=SEED, outcome=None, length=60.0, shapes=None):
     header = {"setting": setting, "seed": seed, "argv": ["rollout.py"], "episode_length_s": length}
+    if shapes:  # logs written before the field existed have none
+        header["shapes"] = shapes
     lines = [{"type": "header", "version": 1, **header}]
     for i, p in enumerate(scenes):
         outcomes = outcome(i) if outcome else {b: "correct" for b in BLOCKS}
@@ -141,3 +143,16 @@ def test_compare_marks_whether_the_training_data_has_the_assignment(make_dataset
     for log, covered in ((seen, True), (unseen, False)):
         comparison = compare_store(store, [spec], [log], write=False).comparisons[0]
         assert comparison.errors == [] and comparison.axes[0].run_covered == {i: covered for i in range(4)}
+
+
+def test_report_keeps_the_all_bridge_ablation_apart(tmp_path):
+    mixed = write_log(tmp_path / "mixed.jsonl", "in_distribution", plans("in_distribution"))
+    bridge = write_log(tmp_path / "bridge.jsonl", "in_distribution", plans("in_distribution"), shapes="all_bridge")
+    logs = [read_log(mixed), read_log(bridge)]
+    assert [(log.shapes, log.group) for log in logs] == [
+        ("mixed", "(no checkpoint)"),
+        ("all_bridge", "(no checkpoint) (shapes: all_bridge)"),
+    ]
+    assert messages([mixed, bridge]) == []
+    text = report(logs, list(SETTINGS), [])
+    assert "## (no checkpoint)\n" in text and "## (no checkpoint) (shapes: all_bridge)\n" in text

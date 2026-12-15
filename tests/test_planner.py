@@ -1,7 +1,16 @@
 from collections import Counter
 
-from color_matching.layout import BLOCK_RANGE, BLOCK_REFERENCE_XY, BLOCKS, OOD_COLORS, TRAIN_COLORS
-from color_matching.planner import CASES, CollectionPlanner, grid_cell, read_recorded_episodes
+import pytest
+
+from color_matching.layout import BLOCK_HEIGHT, BLOCK_RANGE, BLOCK_REFERENCE_XY, BLOCKS, OOD_COLORS, TRAIN_COLORS, block_heights
+from color_matching.planner import (
+    CASES,
+    CollectionPlanner,
+    ReplayPlanner,
+    grid_cell,
+    read_episode_plans,
+    read_recorded_episodes,
+)
 
 
 def collect(planner):
@@ -53,3 +62,48 @@ def test_round_2_continues_from_the_dataset(make_dataset):
     second = collect(CollectionPlanner(1, 3, recorded))
     assert len(second) == 80
     assert set(Counter(p.block_colors for p in first[:100] + second).values()) == {3}
+
+
+def test_shape_sets():
+    assert block_heights("mixed") == BLOCK_HEIGHT == {"bridge_block": 0.048, "cylinder_block": 0.036, "triangle_block": 0.050}
+    assert block_heights("all_bridge") == {b: 0.048 for b in BLOCKS}
+
+
+def source_plans(make_dataset, n=120):
+    first = collect(CollectionPlanner(seed=0))[:n]
+    return first, read_episode_plans(make_dataset(first, light=lambda i: (4500.0 + i, 5300.0 + i)))
+
+
+def test_replay_reads_the_scenes_of_the_source(make_dataset):
+    first, plans = source_plans(make_dataset)
+    assert [p.source_episode for p in plans] == list(range(120))
+    for original, read in zip(first, plans):
+        assert (read.block_colors, read.box_colors, read.needed) == (original.block_colors, original.box_colors, True)
+        assert [v for xy in read.block_xy for v in xy] == pytest.approx([v for xy in original.block_xy for v in xy])
+    assert [p.light for p in plans[:2]] == [(4500.0, 5300.0), (4501.0, 5301.0)]
+
+
+def test_replay_continues_in_order_and_retries_the_same_scene(make_dataset):
+    _, plans = source_plans(make_dataset)
+    planner = ReplayPlanner(plans, start=100)
+    assert planner.remaining == 20
+    failed = planner.next()
+    assert failed.source_episode == 100
+    planner.retry(failed)
+    planner.retry(CollectionPlanner(seed=0).next())  # a scene of another planner: ignored
+    assert [p.source_episode for p in collect(planner)] == list(range(100, 120))
+    surplus = planner.next()
+    assert not surplus.needed
+    planner.retry(surplus)
+    assert planner.remaining == 0 and planner.stopped_at is None
+
+
+def test_replay_stops_instead_of_skipping_a_scene_that_keeps_failing(make_dataset):
+    _, plans = source_plans(make_dataset)
+    planner = ReplayPlanner(plans, start=5, max_attempts=3)
+    for _ in range(3):
+        plan = planner.next()
+        assert plan.source_episode == 5
+        planner.retry(plan)
+    assert planner.remaining == 0 and planner.stopped_at == 5
+    assert not planner.next().needed

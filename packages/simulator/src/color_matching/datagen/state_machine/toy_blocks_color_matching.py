@@ -5,14 +5,14 @@ from __future__ import annotations
 import torch
 from isaaclab.utils.math import axis_angle_from_quat, quat_inv, quat_mul, quat_unique
 
-from color_matching.layout import BLOCKS, BOX_SIZE, BOXES
+from color_matching.layout import BLOCK_SHAPES, BLOCKS, BOX_SIZE, BOXES
 from simulator.datagen.state_machine.toy_blocks_collection import ToyBlocksCollectionStateMachine
 
 _OPEN, _CLOSE = 1.0, -1.0
 _HAND_TO_TCP = 0.1034  # panda_hand origin to the point between the fingertips
 _TRAVEL_Z = 0.20  # height of the TCP while moving sideways
 _RELEASE_Z = BOX_SIZE[2] + 0.03
-_GRASP_Z = {"bridge_block": 0.030, "cylinder_block": 0.018, "triangle_block": 0.020}
+_GRASP_Z = {"bridge_block": 0.030, "cylinder_block": 0.018, "triangle_block": 0.020}  # by shape
 
 # (target above, TCP height, gripper, steps to move, steps to settle) at 60 Hz; height None is the block's grasp height.
 _PHASES = (
@@ -54,6 +54,7 @@ class ToyBlocksColorMatchingStateMachine(ToyBlocksCollectionStateMachine):
     def get_action(self, env) -> torch.Tensor:
         target, tcp_z, gripper, steps, _ = _PHASES[self._phase]
         name = BLOCKS[self._block]
+        shape = BLOCK_SHAPES[env.cfg.shapes][name]
         if self._step == 0:
             if self._phase == 0:
                 self._block_pos_w = env.scene[name].data.root_pos_w.clone()
@@ -65,7 +66,7 @@ class ToyBlocksColorMatchingStateMachine(ToyBlocksCollectionStateMachine):
                 target = env.target_box[:, self._block]
                 goal = boxes[torch.arange(env.num_envs), target.clamp(min=0)].clone()
                 goal[target < 0] = self._block_pos_w[target < 0]  # no box has its color (evaluation): put it back
-            goal[:, 2] = env.scene.env_origins[:, 2] + (_GRASP_Z[name] if tcp_z is None else tcp_z) + _HAND_TO_TCP
+            goal[:, 2] = env.scene.env_origins[:, 2] + (_GRASP_Z[shape] if tcp_z is None else tcp_z) + _HAND_TO_TCP
             self._goal_w = goal
 
         pos_w = torch.lerp(self._start_w, self._goal_w, _smooth((self._step + 1) / steps))

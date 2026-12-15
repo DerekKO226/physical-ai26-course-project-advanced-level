@@ -5,6 +5,13 @@
 
 Run it again with the same --repo_id to continue. A failed attempt is not saved; its color case is
 tried again later with new positions. Ctrl+C stops after closing the dataset.
+
+The ablation with a bridge block in every slot repeats the scenes of the task's dataset episode by episode:
+
+    python scripts/datagen/generate.py --enable_cameras --headless --round 1 --shapes all_bridge \\
+        --replay_from datasets/<hf_user>/toy-blocks-color-matching --repo_id <hf_user>/toy-blocks-color-matching-all-bridge
+
+There a failed attempt is tried again with the same scene, at most 3 times.
 """
 
 import argparse

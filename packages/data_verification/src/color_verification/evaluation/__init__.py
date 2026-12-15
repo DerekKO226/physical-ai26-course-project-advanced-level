@@ -60,6 +60,17 @@ class EvalLog:
     def checkpoint(self) -> str:
         return _flag(self.header.get("argv", []), "--policy_checkpoint_path") or "(no checkpoint)"
 
+    @property
+    def shapes(self) -> str:
+        """The block shapes of the scenes: ``mixed`` (the task; also logs written before the field existed) or
+        ``all_bridge`` (the ablation)."""
+        return self.header.get("shapes", "mixed")
+
+    @property
+    def group(self) -> str:
+        """The report section of the log: its checkpoint, and the shapes unless they are the task's own."""
+        return self.checkpoint if self.shapes == "mixed" else f"{self.checkpoint} (shapes: {self.shapes})"
+
 
 def read_log(path: str | Path) -> EvalLog:
     lines = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
@@ -186,14 +197,15 @@ def _pct(n: int, d: int) -> str:
 
 
 def report(logs: list[EvalLog], settings: list[str], findings: list[Finding]) -> str:
-    """Markdown tables per checkpoint: the main metrics, the failure categories and the matching per color."""
+    """Markdown tables per checkpoint and block shapes (``EvalLog.group``): the main metrics, the failure categories
+    and the matching per color."""
     lines = []
     invalid = {node.split("/run/")[0] for f in findings if f.severity == "Violation" for node in f.focus_nodes}
     if findings:
         lines += ["## Spec findings", ""]
         lines += [f"- **{f.severity}** {f.message} ({len(f.focus_nodes)} node(s))" for f in findings] + [""]
-    for checkpoint in sorted({log.checkpoint for log in logs}):
-        mine = {log.setting: log for log in logs if log.checkpoint == checkpoint}
+    for checkpoint in sorted({log.group for log in logs}):
+        mine = {log.setting: log for log in logs if log.group == checkpoint}
         results = {s: metrics(mine[s].runs) for s in settings if s in mine}
         base = results.get(settings[0])
         lines += [f"## {checkpoint}", ""]

@@ -68,6 +68,12 @@ SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has 
 The `unmatched_3` results are of its earlier design (two blocks share one of 2 training colors) and still need a run
 of the current test.
 
+### Ablation test
+**Ablation: all bridge.** A second dataset with a bridge block in every slot repeats the scenes of this one episode by
+episode, so the blocks differ only in color. Each evaluation test has an all-bridge eval file too. See
+[docs/data_collection.md](docs/data_collection.md#ablation-all-bridge) and
+[docs/evaluation.md](docs/evaluation.md#ablation-all-bridge).
+
 ## How it relates to the course project
 
 The folder has the layout of `physical-ai26-course-project` and runs on top of it. The course project provides the
