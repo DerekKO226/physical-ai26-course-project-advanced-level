@@ -97,11 +97,34 @@ hf upload $REPO_ID datasets/$REPO_ID --repo-type dataset
 
 - **Colors.** `planner.py` queues the cases that the dataset still misses, in random order. The box colors are the same
   three colors in a random order. A failed or discarded episode is not saved, and its case is queued again.
+  See [Limitation: box colors](#limitation-box-colors).
 - **Block positions.** Each block starts in one of its grid cells with the fewest episodes so far, at a random point in
   the cell. Round 2 therefore fills the gaps of round 1.
 - **Light.** One disk light above the table. Intensity and color temperature are uniform in the recorded ranges.
 - **Success.** The center of every block is in the box of its color, at least 1 cm away from the inner walls, above the
   floor and below the rim.
+
+## Limitation: box colors
+
+A case says which color each block shape gets (5 x 4 x 3 = 60); the boxes are not part of it.
+
+- **Box colors.** The three boxes always have the three block colors. The dataset never has a box whose color no
+  block has (a distractor).
+- **Box order.** Each episode draws the left-to-right order of the boxes at random. Neither the planner nor the coverage
+  spec balances it. With 2 episodes per case, a case cannot show all 6 orders.
+
+In the 120 episodes of round 1:
+
+| What | Episodes |
+|---|---|
+| Each of the 6 box orders | 14 to 26 |
+| Box of each block shape on the left, center or right | 34 to 46 |
+| Each color on the left, center or right box | 16 to 30 (purple on the right: 16) |
+| Cases whose 2 episodes have the same box order | 14 of 60 cases |
+
+The random order keeps a policy from linking a block shape to a box position, but how evenly the orders are spread is
+left to chance. The evaluation tests with a distractor box are affected by the first point, see
+[evaluation.md](evaluation.md#limitation-box-colors).
 
 ## Dataset columns
 

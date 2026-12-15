@@ -54,3 +54,9 @@ cp:blockName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "block 
 cp:boxName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "box name"@en ;
     rdfs:comment "Name of a box, as in the dataset column object_color.<name>."@en .
 cp:minEpisodesPerAssignment a owl:DatatypeProperty ; rdfs:range xsd:positiveInteger ; rdfs:label "minimum episodes per assignment"@en .
+
+# Rollout runs (compare): the color names of the outcome log's object_color factor.
+cp:hasColorName a owl:ObjectProperty ; rdfs:label "has color name"@en ;
+    rdfs:comment "Links a rollout run to the color of one block or box: a node with the object's cp:name and its cp:colorName."@en .
+cp:colorName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "color name"@en ;
+    rdfs:comment "A palette color name, as in color_matching/layout.py (e.g. \"red\", \"orange\")."@en .

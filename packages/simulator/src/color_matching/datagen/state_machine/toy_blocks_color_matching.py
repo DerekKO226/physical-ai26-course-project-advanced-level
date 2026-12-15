@@ -62,7 +62,9 @@ class ToyBlocksColorMatchingStateMachine(ToyBlocksCollectionStateMachine):
                 goal = self._block_pos_w.clone()
             else:
                 boxes = torch.stack([env.scene[box].data.root_pos_w for box in BOXES], dim=1)
-                goal = boxes[torch.arange(env.num_envs), env.target_box[:, self._block]].clone()
+                target = env.target_box[:, self._block]
+                goal = boxes[torch.arange(env.num_envs), target.clamp(min=0)].clone()
+                goal[target < 0] = self._block_pos_w[target < 0]  # no box has its color (evaluation): put it back
             goal[:, 2] = env.scene.env_origins[:, 2] + (_GRASP_Z[name] if tcp_z is None else tcp_z) + _HAND_TO_TCP
             self._goal_w = goal
 

@@ -1,0 +1,48 @@
+# The evaluation tests, checked on the outcome logs by scripts/eval_report.py: the four of the proposal
+# (section 6), and two where some block colors have no box (those blocks belong on the table).
+# Not a coverage spec: keep it out of specs/, which store.py verify reads.
+#
+# Every test runs 50 episodes of at most 60 s with seed 42. Its blocks and boxes take their colors from the test's
+# palette, the blocks have distinctBlockColors different colors, and the three boxes have different colors that
+# include every block color but unmatchedColors of them (0 when not given). The color combinations take turns, so
+# their counts differ by at most one.
+#
+# Must equal SETTINGS, EPISODES and SEED in color_matching/evaluation.py, and the RGB values (linear)
+# COLORS in color_matching/layout.py (tests/test_evaluation.py checks both).
+
+@prefix cp:   <http://taica.course/cp/ontology#> .
+@prefix spec: <http://taica.course/cp/spec/mine#> .
+
+spec:evaluation a cp:EvaluationPlan ;
+    cp:blockName "bridge_block" , "cylinder_block" , "triangle_block" ;
+    cp:boxName "box_left" , "box_center" , "box_right" ;
+    cp:episodes 50 ;
+    cp:seed 42 ;
+    cp:episodeLengthS 60.0 ;
+    cp:hasSetting spec:in_distribution , spec:ood_color , spec:same_color_2 , spec:same_color_1 ,
+        spec:unmatched_1 , spec:unmatched_3 .
+
+spec:in_distribution a cp:EvaluationSetting ; cp:name "in_distribution" ; cp:distinctBlockColors 3 ;
+    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
+spec:ood_color a cp:EvaluationSetting ; cp:name "ood_color" ; cp:distinctBlockColors 3 ;
+    cp:hasPaletteColor spec:orange , spec:cyan , spec:pink , spec:brown , spec:white .
+spec:same_color_2 a cp:EvaluationSetting ; cp:name "same_color_2" ; cp:distinctBlockColors 2 ;
+    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
+spec:same_color_1 a cp:EvaluationSetting ; cp:name "same_color_1" ; cp:distinctBlockColors 1 ;
+    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
+# One block has no box. All three: the 5 training colors leave 2 for the blocks, so two of them share one.
+spec:unmatched_1 a cp:EvaluationSetting ; cp:name "unmatched_1" ; cp:distinctBlockColors 3 ; cp:unmatchedColors 1 ;
+    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
+spec:unmatched_3 a cp:EvaluationSetting ; cp:name "unmatched_3" ; cp:distinctBlockColors 2 ; cp:unmatchedColors 2 ;
+    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
+
+spec:red    a cp:PaletteColor ; cp:name "red"    ; cp:colorR 0.80 ; cp:colorG 0.02 ; cp:colorB 0.02 .
+spec:blue   a cp:PaletteColor ; cp:name "blue"   ; cp:colorR 0.02 ; cp:colorG 0.08 ; cp:colorB 0.80 .
+spec:green  a cp:PaletteColor ; cp:name "green"  ; cp:colorR 0.02 ; cp:colorG 0.45 ; cp:colorB 0.05 .
+spec:yellow a cp:PaletteColor ; cp:name "yellow" ; cp:colorR 0.90 ; cp:colorG 0.70 ; cp:colorB 0.02 .
+spec:purple a cp:PaletteColor ; cp:name "purple" ; cp:colorR 0.30 ; cp:colorG 0.03 ; cp:colorB 0.55 .
+spec:orange a cp:PaletteColor ; cp:name "orange" ; cp:colorR 0.95 ; cp:colorG 0.25 ; cp:colorB 0.01 .
+spec:cyan   a cp:PaletteColor ; cp:name "cyan"   ; cp:colorR 0.02 ; cp:colorG 0.65 ; cp:colorB 0.75 .
+spec:pink   a cp:PaletteColor ; cp:name "pink"   ; cp:colorR 0.95 ; cp:colorG 0.35 ; cp:colorB 0.55 .
+spec:brown  a cp:PaletteColor ; cp:name "brown"  ; cp:colorR 0.16 ; cp:colorG 0.06 ; cp:colorB 0.02 .
+spec:white  a cp:PaletteColor ; cp:name "white"  ; cp:colorR 0.90 ; cp:colorG 0.90 ; cp:colorB 0.90 .

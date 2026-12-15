@@ -1,0 +1,44 @@
+# OWL vocabulary of the evaluation tests (proposal section 6), read by scripts/eval_report.py.
+#
+# An EvaluationPlan (eval/evaluation.ttl) has one EvaluationSetting per test: its palette and the number
+# of different block colors per episode, plus the episodes, the time limit and the seed of every test.
+# Recorded facts: an EvaluationLog (one outcome log of outputs/eval/) has an EvaluationRun per episode
+# with the color names of its blocks and boxes. Derived by the report: every color combination of a
+# setting, and the combination of every run (the block colors, sorted, e.g. "blue-red-red", followed by
+# " without " and the block colors no box has, if any).
+
+@prefix cp:      <http://taica.course/cp/ontology#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<http://taica.course/cp/ontology/evaluation> a owl:Ontology ;
+    dcterms:title "Evaluation tests of the color matching task"@en ;
+    owl:imports <http://taica.course/cp/ontology> .
+
+cp:EvaluationPlan a owl:Class ; rdfs:label "Evaluation Plan"@en ;
+    rdfs:comment "The tests, with the blocks, the boxes, and the episodes and seed of every test."@en .
+cp:EvaluationSetting a owl:Class ; rdfs:label "Evaluation Setting"@en ;
+    rdfs:comment "One test: the palette of its block and box colors and the number of different block colors per episode."@en .
+cp:EvaluationLog a owl:Class ; rdfs:label "Evaluation Log"@en ;
+    rdfs:comment "One outcome log of an eval file: the test, the seed and the counted episodes."@en .
+cp:EvaluationRun a owl:Class ; rdfs:label "Evaluation Run"@en ;
+    rdfs:comment "One counted episode of an evaluation log, with the color names of its blocks and boxes."@en .
+
+cp:hasSetting a owl:ObjectProperty ; rdfs:domain cp:EvaluationPlan ; rdfs:range cp:EvaluationSetting .
+cp:hasEvaluationRun a owl:ObjectProperty ; rdfs:domain cp:EvaluationLog ; rdfs:range cp:EvaluationRun .
+cp:distinctBlockColors a owl:DatatypeProperty ; rdfs:range xsd:positiveInteger ;
+    rdfs:comment "Number of different colors among the blocks of every episode."@en .
+cp:unmatchedColors a owl:DatatypeProperty ; rdfs:range xsd:nonNegativeInteger ;
+    rdfs:comment "How many of the block colors no box has (0 when not given); those blocks belong on the table."@en .
+cp:episodes a owl:DatatypeProperty ; rdfs:range xsd:positiveInteger ; rdfs:comment "Counted episodes per test."@en .
+cp:episodeLengthS a owl:DatatypeProperty ; rdfs:range xsd:decimal ;
+    rdfs:comment "Time limit of every episode in seconds, fixed before training (rollout --episode_length_s)."@en .
+cp:seed a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "Rollout --seed of every test."@en .
+cp:settingName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:comment "The cp:name of the log's setting."@en .
+cp:hasCombination a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "A color combination of a setting: block colors from its palette with distinctBlockColors different ones, sorted and joined by '-', and the unmatchedColors of them that no box has."@en .
+cp:colorCombination a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:comment "The combination of a run's block colors."@en .
+cp:blockColorName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:comment "Color name of one of the run's blocks."@en .
+cp:boxColorName a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:comment "Color name of one of the run's boxes."@en .

@@ -79,18 +79,56 @@ class ToyBlocksColorMatchingSceneCfg(SingleArmFrankaTaskSceneCfg):
     box_right: RigidObjectCfg = box("box_right")
 
 
-def blocks_in_matching_boxes(env, margin: float) -> torch.Tensor:
-    """Success: every block's root is inside the box of its own color, per env.
+def box_offsets(env) -> torch.Tensor:
+    """Each block's root relative to each box's root (centre of its underside), shape (num_envs, block, box, 3)."""
+    blocks = torch.stack([env.scene[name].data.root_pos_w for name in BLOCKS], dim=1)
+    boxes = torch.stack([env.scene[name].data.root_pos_w for name in BOXES], dim=1)
+    return blocks.unsqueeze(2) - boxes.unsqueeze(1)
+
+
+def inside_boxes(env, margin: float) -> torch.Tensor:
+    """Whether each block's root is inside each box, shape (num_envs, block, box).
 
     Within the inner walls shrunk by ``margin`` on each side, above the box floor and below the rim.
     """
-    blocks = torch.stack([env.scene[name].data.root_pos_w for name in BLOCKS], dim=1)
-    boxes = torch.stack([env.scene[name].data.root_pos_w for name in BOXES], dim=1)
-    offset = blocks - boxes.gather(1, env.target_box.unsqueeze(-1).expand(-1, -1, 3))  # box root: centre of its underside
+    offset = box_offsets(env)
     half_x, half_y = (size / 2 - BOX_WALL - margin for size in BOX_SIZE[:2])
     inside = (offset[..., 0].abs() < half_x) & (offset[..., 1].abs() < half_y)
-    inside &= (offset[..., 2] > BOX_WALL) & (offset[..., 2] < BOX_SIZE[2])
-    return inside.all(dim=1)
+    return inside & (offset[..., 2] > BOX_WALL) & (offset[..., 2] < BOX_SIZE[2])
+
+
+LIFTED = 0.02  # a block counts as lifted when its root is this far above its resting height
+NEAR_BOX_TOP = BOX_SIZE[2] + 0.05  # a block whose root is lower than this within a box's outer walls is in that box
+
+
+def in_boxes(env) -> torch.Tensor:
+    """Whether each block is in each box at all: within its outer walls, root below NEAR_BOX_TOP.
+
+    Shape (num_envs, block, box).
+    """
+    offset = box_offsets(env)
+    near = (offset[..., 0].abs() < BOX_SIZE[0] / 2) & (offset[..., 1].abs() < BOX_SIZE[1] / 2)
+    return near & (offset[..., 2] < NEAR_BOX_TOP)
+
+
+def lifted(env) -> torch.Tensor:
+    """Whether each block is lifted off the table, (num_envs, block)."""
+    z = torch.stack([env.scene[name].data.root_pos_w[:, 2] for name in BLOCKS], dim=1) - env.scene.env_origins[:, 2:3]
+    return z > torch.tensor([BLOCK_HEIGHT[name] / 2 for name in BLOCKS], device=env.device) + LIFTED
+
+
+def blocks_in_matching_boxes(env, margin: float) -> torch.Tensor:
+    """Success: every block is inside the box of its own color (``inside_boxes``), per env.
+
+    In evaluation a block's color may have no box (``target_box`` -1). Such a block must rest on the table,
+    in no box and not lifted, and the episode is judged when its time runs out, not before.
+    """
+    target = env.target_box
+    inside = inside_boxes(env, margin).gather(2, target.clamp(min=0).unsqueeze(-1)).squeeze(-1)
+    unmatched = target < 0
+    on_table = ~in_boxes(env).any(dim=2) & ~lifted(env)
+    done = torch.where(unmatched, on_table, inside).all(dim=1)
+    return done & (~unmatched.any(dim=1) | (env.episode_length_buf >= env.max_episode_length))
 
 
 @configclass

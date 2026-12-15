@@ -1,11 +1,19 @@
 # Same-Color Block Sorting Without Color Names in the Instruction
 
 Group 4, advanced level project. A single Franka arm in Isaac Sim puts three blocks into the boxes of the same color,
-while the task text names no color. This folder covers the **data collection** part of the proposal: the task
-environment, the state machine that records every episode, a keyboard teleoperation script (not used for
-the dataset), and the coverage check of the recorded dataset.
+while the task text names no color. This folder covers the **data collection** and the **evaluation tests** of the
+proposal: the task environment, the state machine that records every episode, a keyboard teleoperation script (not
+used for the dataset), the coverage check of the recorded dataset, and the six test settings that the course's
+`rollout.py` runs, with their outcome log, spec check and metrics.
 
-Training, rollouts and the three evaluation tests are not part of it yet.
+Training is not part of it yet.
+
+> [!NOTE]
+> **Known limitation: box colors.** The 60 color cases fix only the colors of the blocks. The boxes always have the
+> three block colors, in a random order that nothing balances, so the training data has no distractor box. The tests
+> `same_color_2`, `same_color_1` and the `unmatched` settings do have distractors, so a drop there may come from the
+> block colors or from the distractors. See [docs/data_collection.md](docs/data_collection.md#limitation-box-colors)
+> and [docs/evaluation.md](docs/evaluation.md#limitation-box-colors).
 
 ## Dataset
 
@@ -44,8 +52,11 @@ verification store. Only what this task adds is here. The USD files are our own;
 | `packages/simulator/src/color_matching/datagen/state_machine/` | State machine: bridge, cylinder, triangle |
 | `packages/simulator/assets/objects/` | USD files, written by `scripts/make_assets.py` |
 | `packages/data_verification/src/color_verification/` | New axis Visual Task Object: color combinations (ontology, SHACL, counts) |
+| `packages/simulator/src/color_matching/evaluation.py` | The scenes of the six evaluation tests, one per episode id |
+| `packages/data_verification/src/color_verification/evaluation/` | Spec check (ontology, SHACL) and metrics of the evaluation logs |
 | `specs/toy_blocks_color_matching/` | Coverage requirements of the three axes |
-| `scripts/` | `preview_colors.py`, `datagen/generate.py`, `teleop.py`, `store.py` |
+| `eval/` | Eval files of the six tests for `rollout.py`, and `evaluation.ttl`, the tests as a spec |
+| `scripts/` | `preview_colors.py`, `datagen/generate.py`, `teleop.py`, `store.py`, `eval_report.py` |
 | `datasets/`, `stores/`, `outputs/` | Written at run time, not in git |
 
 ## Setup
@@ -57,7 +68,7 @@ verification store. Only what this task adds is here. The USD files are our own;
 
    | Shell | Command | Used for |
    |---|---|---|
-   | Simulator | `source scripts/sim_env.sh` | preview, recording |
-   | General | `source scripts/gen_env.sh` | verification, `make test`, LeRobot tools |
+   | Simulator | `source scripts/sim_env.sh` | preview, recording, rollout |
+   | General | `source scripts/gen_env.sh` | verification, evaluation report, `make test`, LeRobot tools |
 
-Then follow [docs/data_collection.md](docs/data_collection.md).
+Then follow [docs/data_collection.md](docs/data_collection.md) and [docs/evaluation.md](docs/evaluation.md).

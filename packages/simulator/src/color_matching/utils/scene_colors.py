@@ -37,15 +37,21 @@ class apply_episode_plan(ManagerTermBase):
         for env_id in env_ids.tolist():
             if env.plans[env_id] is not None and not env.save_episode[env_id]:
                 env.planner.retry(env.plans[env_id])
-            plan = env.plans[env_id] = env.planner.next()
+            env.plans[env_id] = env.planner.next()
+            apply_plan(env, env_id, env.plans[env_id])
 
-            for name, color in zip(BLOCKS + BOXES, plan.block_colors + plan.box_colors):
-                set_object_color(env.scene, name, env_id, color)
-            env.target_box[env_id] = torch.tensor([plan.box_colors.index(c) for c in plan.block_colors])
 
-            ids = torch.tensor([env_id], device=env.device)
-            for name, xy in zip(BLOCKS, plan.block_xy):
-                state = env.scene[name].data.default_root_state[ids].clone()
-                state[:, :2] = torch.tensor(xy)
-                state[:, :3] += env.scene.env_origins[ids]
-                env.scene[name].write_root_state_to_sim(state, env_ids=ids)
+def apply_plan(env, env_id: int, plan) -> None:
+    """Color the blocks and boxes of ``env_id``, set its ``env.target_box`` row and place its blocks."""
+    for name, color in zip(BLOCKS + BOXES, plan.block_colors + plan.box_colors):
+        set_object_color(env.scene, name, env_id, color)
+    # -1: no box has the block's color (evaluation only)
+    boxes = plan.box_colors
+    env.target_box[env_id] = torch.tensor([boxes.index(c) if c in boxes else -1 for c in plan.block_colors])
+
+    ids = torch.tensor([env_id], device=env.device)
+    for name, xy in zip(BLOCKS, plan.block_xy):
+        state = env.scene[name].data.default_root_state[ids].clone()
+        state[:, :2] = torch.tensor(xy)
+        state[:, :3] += env.scene.env_origins[ids]
+        env.scene[name].write_root_state_to_sim(state, env_ids=ids)
