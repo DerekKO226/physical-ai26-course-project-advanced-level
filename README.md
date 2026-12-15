@@ -9,10 +9,12 @@ Training, rollouts and the three evaluation tests are not part of it yet.
 
 ## Dataset
 
+The dataset is public on the Hugging Face Hub:
+[taica-physical-ai-2026fw/toy-blocks-color-matching-01](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01).
+
 > [!IMPORTANT]
-> **Access to the dataset must be requested.** Open
-> [taica-physical-ai-2026fw/toy-blocks-color-matching-01](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01)
-> on the Hugging Face Hub, request access, and download only after the request is approved.
+> **Pushing to the dataset requires permission.** Downloading needs no account, but uploading episodes or files needs
+> write access to the `taica-physical-ai-2026fw` organization. Request that access before you push.
 
 | Item | Value |
 |---|---|
@@ -21,10 +23,9 @@ Training, rollouts and the three evaluation tests are not part of it yet.
 | Frames | 193,800 at 60 fps |
 | Format | LeRobot v3.0 |
 
-After approval, log in with the approved account and download into `datasets/`, where the scripts look for it:
+Download it into `datasets/`, where the scripts look for it:
 
 ```bash
-hf auth login
 hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01 --repo-type dataset \
     --local-dir datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01
 ```
