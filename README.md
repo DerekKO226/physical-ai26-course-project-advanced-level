@@ -2,9 +2,32 @@
 
 Group 4, advanced level project. A single Franka arm in Isaac Sim puts three blocks into the boxes of the same color,
 while the task text names no color. This folder covers the **data collection** part of the proposal: the task
-environment, the state machine, keyboard teleoperation, and the coverage check of the recorded dataset.
+environment, the state machine that records every episode, a keyboard teleoperation script (not used for
+the dataset), and the coverage check of the recorded dataset.
 
 Training, rollouts and the three evaluation tests are not part of it yet.
+
+## Dataset
+
+> [!IMPORTANT]
+> **Access to the dataset must be requested.** Open
+> [taica-physical-ai-2026fw/toy-blocks-color-matching-01](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01)
+> on the Hugging Face Hub, request access, and download only after the request is approved.
+
+| Item | Value |
+|---|---|
+| Round | 1 of 2 |
+| Episodes | 120: 2 for each of the 60 color cases, all recorded by the state machine |
+| Frames | 193,800 at 60 fps |
+| Format | LeRobot v3.0 |
+
+After approval, log in with the approved account and download into `datasets/`, where the scripts look for it:
+
+```bash
+hf auth login
+hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01 --repo-type dataset \
+    --local-dir datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01
+```
 
 ## How it relates to the course project
 
