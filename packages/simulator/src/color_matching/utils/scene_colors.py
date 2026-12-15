@@ -1,4 +1,5 @@
-"""Reset event that applies an ``EpisodePlan``: block and box colors, and block positions."""
+"""Reset event that applies an ``EpisodePlan``: block and box colors, block positions and, when the plan has one,
+the light."""
 
 from __future__ import annotations
 
@@ -8,7 +9,9 @@ from isaaclab.managers import ManagerTermBase
 
 from color_matching.layout import BLOCKS, BOXES, COLORS
 from color_matching.planner import CollectionPlanner
-from simulator.utils.scene_factors import diffuse_shaders, object_prim_path
+from simulator.utils.scene_factors import diffuse_shaders, env_prims, object_prim_path
+
+LIGHT_COLOR = (0.75, 0.75, 0.75)  # what the light randomization sets with color_variation 0
 
 
 def set_object_color(scene, name: str, env_id: int, color: str) -> None:
@@ -41,8 +44,21 @@ class apply_episode_plan(ManagerTermBase):
             apply_plan(env, env_id, env.plans[env_id])
 
 
+def set_light(scene, name: str, env_id: int, intensity: float, color_temperature: float) -> None:
+    """Write the values the recorder reads back as ``lighting.<name>``, as the light randomization does."""
+    for prim in env_prims(scene, name, [env_id]):
+        prim.GetAttribute("inputs:intensity").Set(intensity)
+        prim.GetAttribute("inputs:color").Set(LIGHT_COLOR)
+        prim.GetAttribute("inputs:enableColorTemperature").Set(True)
+        prim.GetAttribute("inputs:colorTemperature").Set(color_temperature)
+
+
 def apply_plan(env, env_id: int, plan) -> None:
-    """Color the blocks and boxes of ``env_id``, set its ``env.target_box`` row and place its blocks."""
+    """Color the blocks and boxes of ``env_id``, set its ``env.target_box`` row and place its blocks.
+
+    A plan with a ``light`` also sets the light; the env must then run without the light randomization, which
+    would overwrite it.
+    """
     for name, color in zip(BLOCKS + BOXES, plan.block_colors + plan.box_colors):
         set_object_color(env.scene, name, env_id, color)
     # -1: no box has the block's color (evaluation only)
@@ -55,3 +71,5 @@ def apply_plan(env, env_id: int, plan) -> None:
         state[:, :2] = torch.tensor(xy)
         state[:, :3] += env.scene.env_origins[ids]
         env.scene[name].write_root_state_to_sim(state, env_ids=ids)
+    if plan.light is not None:
+        set_light(env.scene, "light", env_id, *plan.light)

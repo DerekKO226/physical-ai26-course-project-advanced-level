@@ -1,6 +1,6 @@
 """Check the task's success condition in the simulator with placements that must pass and must fail.
 
-    python tests/sim/check_success.py --enable_cameras --headless
+    python tests/sim/check_success.py --enable_cameras --headless [--shapes all_bridge]
 
 Not a pytest file: it needs Isaac Sim. Exits with status 1 when a case gives the wrong result.
 """
@@ -11,7 +11,10 @@ import traceback
 
 from isaaclab.app import AppLauncher
 
+from color_matching.layout import BLOCK_SHAPES
+
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--shapes", choices=sorted(BLOCK_SHAPES), default="mixed", help="Block shape in each slot.")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 simulation_app = AppLauncher(args).app
@@ -20,11 +23,12 @@ import gymnasium as gym  # noqa: E402
 import torch  # noqa: E402
 from isaaclab_tasks.utils import parse_env_cfg  # noqa: E402
 
-import color_matching.tasks  # noqa: E402, F401
-from color_matching.layout import BLOCK_HEIGHT, BLOCK_REFERENCE_XY, BLOCKS, BOX_WALL, BOX_XY, BOXES  # noqa: E402
+from color_matching.layout import BLOCK_REFERENCE_XY, BLOCKS, BOX_WALL, BOX_XY, BOXES, block_heights  # noqa: E402
 from color_matching.planner import EpisodePlan  # noqa: E402
+from color_matching.tasks.toy_blocks_color_matching import TASK_IDS  # noqa: E402
 
-TASK_ID = "HCIS-ToyBlocksColorMatching-SingleArm-v0"
+TASK_ID = TASK_IDS[args.shapes]
+BLOCK_HEIGHT = block_heights(args.shapes)
 LEFT, CENTER, RIGHT = BOXES
 DIFFERENT = ("red", "blue", "green")
 BOX_COLORS = ("red", "blue", "green")

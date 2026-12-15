@@ -143,6 +143,35 @@ left to chance. The evaluation tests with a distractor box are affected by the f
 `meta/collection_log.jsonl` lists the method (`state_machine` or `teleop`), round and seed of every episode. Both
 recording scripts print the count per method at start.
 
+## Ablation: all bridge
+
+A second dataset where a bridge block sits in every slot, so the three blocks differ only in color. It is recorded
+episode by episode from the scenes of the task's dataset: episode *i* has the block colors, the box order, the block
+start positions and the light (intensity, color temperature) of episode *i* there. Only the block shapes differ, and
+with them the block height (4.8 cm) and the grasp height of the state machine.
+
+In the simulator shell, after the task's round 1 is complete:
+
+```bash
+python scripts/datagen/generate.py --enable_cameras --headless --round 1 --shapes all_bridge \
+    --replay_from datasets/$REPO_ID --repo_id ${REPO_ID}-all-bridge
+```
+
+| Option | Meaning |
+|---|---|
+| `--shapes` | `mixed` (default): bridge, cylinder, triangle. `all_bridge`: a bridge in every slot (environment `HCIS-ToyBlocksColorMatching-AllBridge-SingleArm-v0`). |
+| `--replay_from` | Dataset whose scenes to repeat, in its episode order. Round 1 repeats its first 120 episodes, round 2 its first 180. Needs `--num_envs 1`. |
+
+- **Continuing.** As for the task, a second run continues after the episodes already saved.
+- **Failures.** A failed attempt is tried again with the same scene. After 3 failures of one scene the run stops and
+  closes the dataset rather than skip it, so that the episodes stay paired; it says which source episode failed.
+- **Columns.** The dataset has the same columns. The block names are slots: `object_position.cylinder_block` is the
+  bridge in the middle slot (y = 0), which the cylinder holds in the task.
+- **Log.** `meta/collection_log.jsonl` also has `shapes` and `source_episode` for every episode.
+- **Verify.** Step 4 applies unchanged. In addition, the first frame of every episode should match the source episode
+  of the same index: colors and light exactly, block positions to within 2 mm. The blocks of the first episode of every
+  run settle up to 1.5 mm away from where they were placed; the other episodes match to a few micrometres.
+
 ## Differences from the course project
 
 - The scene is rendered 60 extra times after a reset, not 5. The renderer blends successive images, so with 5 the first

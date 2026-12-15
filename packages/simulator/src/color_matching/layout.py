@@ -5,7 +5,7 @@ robot and the table top is z = 0. Keep ``specs/toy_blocks_color_matching/*.ttl``
 colors and the positions here (``tests/test_visual_task_object.py`` checks it).
 """
 
-BLOCKS = ("bridge_block", "cylinder_block", "triangle_block")  # also the pick order
+BLOCKS = ("bridge_block", "cylinder_block", "triangle_block")  # slots (see BLOCK_SHAPES); also the pick order
 BOXES = ("box_left", "box_center", "box_right")
 
 # Linear RGB, as written to the materials. The two sets do not overlap.
@@ -25,7 +25,24 @@ OOD_COLORS = {  # testing only
 }
 COLORS = {**TRAIN_COLORS, **OOD_COLORS}
 
-BLOCK_HEIGHT = {"bridge_block": 0.048, "cylinder_block": 0.036, "triangle_block": 0.050}
+SHAPE_HEIGHT = {"bridge_block": 0.048, "cylinder_block": 0.036, "triangle_block": 0.050}
+"""Height of each block shape (the USD files of ``scripts/make_assets.py``)."""
+
+# The names in BLOCKS are slots: a start area, a pick order and the dataset columns of one block. A shape set says
+# which shape each slot gets. "mixed" is the task; "all_bridge" is the ablation where the three blocks look alike
+# except for their color. Its columns keep the slot names, so `object_position.cylinder_block` is the middle slot.
+BLOCK_SHAPES = {
+    "mixed": {block: block for block in BLOCKS},
+    "all_bridge": {block: "bridge_block" for block in BLOCKS},
+}
+
+
+def block_heights(shapes: str = "mixed") -> dict[str, float]:
+    """Height of the block in each slot under the shape set ``shapes``."""
+    return {block: SHAPE_HEIGHT[shape] for block, shape in BLOCK_SHAPES[shapes].items()}
+
+
+BLOCK_HEIGHT = block_heights("mixed")
 BLOCK_REFERENCE_XY = {"bridge_block": (0.575, 0.2), "cylinder_block": (0.575, 0.0), "triangle_block": (0.575, -0.2)}
 BLOCK_RANGE = 0.05  # each block starts within +-5 cm of its reference point
 GRID = 3  # cells per side of that square, as in the object_pose spec

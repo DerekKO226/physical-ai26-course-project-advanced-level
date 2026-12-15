@@ -65,6 +65,12 @@ SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has 
 | `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
 | `unmatched_3` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
 
+### Ablation test
+**Ablation: all bridge.** A second dataset with a bridge block in every slot repeats the scenes of this one episode by
+episode, so the blocks differ only in color. Each evaluation test has an all-bridge eval file too. See
+[docs/data_collection.md](docs/data_collection.md#ablation-all-bridge) and
+[docs/evaluation.md](docs/evaluation.md#ablation-all-bridge).
+
 ## How it relates to the course project
 
 The folder has the layout of `physical-ai26-course-project` and runs on top of it. The course project provides the

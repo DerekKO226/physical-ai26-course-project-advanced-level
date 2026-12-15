@@ -9,7 +9,17 @@ from isaaclab.utils import configclass
 from isaaclab.utils.math import create_rotation_matrix_from_view, quat_from_matrix
 
 from color_matching import ASSETS_ROOT
-from color_matching.layout import BLOCK_HEIGHT, BLOCK_REFERENCE_XY, BLOCKS, BOX_SIZE, BOX_WALL, BOX_XY, BOXES
+from color_matching.layout import (
+    BLOCK_HEIGHT,
+    BLOCK_REFERENCE_XY,
+    BLOCK_SHAPES,
+    BLOCKS,
+    BOX_SIZE,
+    BOX_WALL,
+    BOX_XY,
+    BOXES,
+    block_heights,
+)
 from color_matching.utils.scene_colors import apply_episode_plan
 from simulator.tasks.template.single_arm_franka_cfg import (
     SingleArmFrankaEventCfg,
@@ -43,10 +53,15 @@ def static_slab(prim_path: str, size, top_z: float, color, center_x: float = 0.0
     )
 
 
+def block_usd(shape: str) -> str:
+    return str(ASSETS_ROOT / "objects" / f"{shape}.usda")
+
+
 def block(name: str) -> RigidObjectCfg:
+    """The block in slot ``name``, with the shape of the same name (``ToyBlocksColorMatchingEnvCfg.shapes`` may swap it)."""
     return RigidObjectCfg(
         prim_path=f"{{ENV_REGEX_NS}}/{name}",
-        spawn=sim_utils.UsdFileCfg(usd_path=str(ASSETS_ROOT / "objects" / f"{name}.usda")),
+        spawn=sim_utils.UsdFileCfg(usd_path=block_usd(name)),
         init_state=RigidObjectCfg.InitialStateCfg(pos=(*BLOCK_REFERENCE_XY[name], BLOCK_HEIGHT[name] / 2)),
     )
 
@@ -114,7 +129,8 @@ def in_boxes(env) -> torch.Tensor:
 def lifted(env) -> torch.Tensor:
     """Whether each block is lifted off the table, (num_envs, block)."""
     z = torch.stack([env.scene[name].data.root_pos_w[:, 2] for name in BLOCKS], dim=1) - env.scene.env_origins[:, 2:3]
-    return z > torch.tensor([BLOCK_HEIGHT[name] / 2 for name in BLOCKS], device=env.device) + LIFTED
+    heights = block_heights(env.cfg.shapes)
+    return z > torch.tensor([heights[name] / 2 for name in BLOCKS], device=env.device) + LIFTED
 
 
 def blocks_in_matching_boxes(env, margin: float) -> torch.Tensor:
@@ -162,9 +178,16 @@ class ToyBlocksColorMatchingEnvCfg(SingleArmFrankaTaskEnvCfg):
     recorded_light_names: list[str] = ["light"]
     # The recorder writes one object_color.<name> column per key. There are no phrases: the task text never varies.
     object_references: dict[str, dict[str, str]] = {name: {} for name in BLOCKS + BOXES}
+    shapes: str = "mixed"
+    """Key of ``layout.BLOCK_SHAPES``: the shape of the block in each slot."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        heights = block_heights(self.shapes)
+        for name, shape in BLOCK_SHAPES[self.shapes].items():
+            block_cfg = getattr(self.scene, name)
+            block_cfg.spawn.usd_path = block_usd(shape)
+            block_cfg.init_state.pos = (*BLOCK_REFERENCE_XY[name], heights[name] / 2)
         self.episode_length_s = 60
         self.viewer.eye = (1.6, 0.9, 1.1)
         self.viewer.lookat = (0.45, 0.0, 0.0)
@@ -192,3 +215,10 @@ class ToyBlocksColorMatchingEnvCfg(SingleArmFrankaTaskEnvCfg):
         # The renderer blends successive images. With the template's 5 re-renders the first frames still show the
         # previous episode's colors.
         self.num_rerenders_on_reset = 60
+
+
+@configclass
+class ToyBlocksColorMatchingAllBridgeEnvCfg(ToyBlocksColorMatchingEnvCfg):
+    """Ablation: the task with a bridge block in every slot, so the blocks differ only in color."""
+
+    shapes: str = "all_bridge"

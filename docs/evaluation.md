@@ -24,6 +24,14 @@ in `unmatched_1` "blue-green-red without red" and "blue-green-red without blue" 
 training: block positions within +-5 cm of their reference points (new samples), the box positions, the light ranges,
 the task text and the 60 s limit.
 
+## Ablation: all bridge
+
+For the all-bridge ablation ([data_collection.md](data_collection.md#ablation-all-bridge)) each test has a second eval
+file, `eval/color_matching_all_bridge_<setting>_eval.py`, with a bridge block in every slot. The scenes do not depend
+on the shapes, so episode *i* of a test has the same colors, positions and light in both files. Run the models of
+both datasets on both files to compare them. The outcome log records `"shapes": "all_bridge"` in its header, and the
+report shows those logs in a section of their own per checkpoint, `<checkpoint> (shapes: all_bridge)`.
+
 ## Limitation: box colors
 
 The training data never has a distractor box: its three boxes always have the three block colors
