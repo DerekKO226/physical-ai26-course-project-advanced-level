@@ -27,13 +27,16 @@ experiment host. The team's original measurements remain the reference.
 |---|---:|---:|---:|
 | in_distribution | 18/50 | 3/14 stopped | 50/50 |
 | ood_color | 8/50 | — | 50/50 |
-| same_color_2 | 2/50 | — | Running |
-| same_color_1 | 0/50 | — | Pending |
-| unmatched_1 | 1/50 | — | Pending |
+| same_color_2 | 2/50 | — | 50/50 |
+| same_color_1 | 0/50 | — | 30/50 |
+| unmatched_1 | 1/50 | — | 0/50 |
 
 Sources are the [team results](model_evaluation.md) and the
 [per-episode pilot outcomes](smolvla_pilot.csv). Completed R2 settings
-each have a Wilson 95% interval of 92.9%–100% at 50/50. The ID pilot
+have Wilson 95% intervals of 92.9%–100% at 50/50, 46.2%–72.4% at
+30/50 and 0%–7.1% at 0/50. All 20 same_color_1 failures were placement
+errors on the triangle with both earlier blocks correct. R2 did not
+meet the four-setting gate. The ID pilot
 ended early and should not be treated as a full 50-episode estimate.
 The simulator logged discarded frames. Episode IDs and outcomes were
 cross-checked with the team log for all rows in the CSV.
@@ -69,7 +72,8 @@ STRIDE=0 bash scripts/run_matching.sh outputs/train/smolvla_aligned/checkpoints/
 With STRIDE=0 and no frontend the launcher calls course rollout.py
 directly with 10 environments and completes all 50 ID trials before
 checking the gate. The course checkout on the experiment host is 60e3e6e;
-the team reported af0789e. The hybrid runner uses one environment and
+the team reported af0789e. The historical hybrid used one environment for the four gates and ten for
+unmatched_1. The development runner
 stops after 11 ID failures. See [the team instructions](evaluation.md).
 To reproduce the exploratory variants in separate, fresh output directories:
 
@@ -82,3 +86,29 @@ FRONT_FEATURES=1 bash scripts/run_matching.sh outputs/train/smolvla_r2/checkpoin
 
 The corrected dataset builder changes normalization relative to the
 historical R2 run. Use a fresh dataset folder and report the revision.
+
+## Follow-up experiments
+
+Keep the 15k hybrid weights fixed. Compare release spacing separately
+from learned box selection. Both follow-ups use 10 environments per
+batch. Batch size can change stochastic action samples. Compare the same
+scene IDs and report this difference. The fixed test has informed the
+spacing design and is a development benchmark, not a blind replication.
+
+* Spacing counts earlier predicted destinations from RGB. Around release
+  it offsets the second and third placements in a shared box by −48 mm
+  and +52 mm along X using a Panda kinematic correction on the predicted
+  arm action. The gripper output and success criteria stay unchanged.
+* The neural scorer replaces nearest-color matching with a shared
+  6–32–16–1 network trained on pairs of RGB samples. Recorded training
+  colors provide labels. No simulator object metadata goes into inference.
+  A CPU check gave 324/324 choices on 108 training scenes and 36/36 on
+  12 held-out demonstration scenes. This measures color selection on
+  familiar colors only. Both variants retain segmentation, fixed camera
+  regions and the phase clock. Neither includes a no-match class.
+
+```bash
+FRONT_FEATURES=1 SPACE_RELEASES=1 MATCHING_ENVS=10 bash scripts/run_matching.sh "$R2_MODEL" outputs/spacing_eval
+python scripts/train_matcher.py datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01 outputs/matcher.pt
+FRONT_FEATURES=1 MATCHER=outputs/matcher.pt MATCHING_ENVS=10 bash scripts/run_matching.sh "$R2_MODEL" outputs/net_eval
+```

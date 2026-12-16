@@ -8,7 +8,15 @@ ckpt=$(realpath "${1:?checkpoint/pretrained_model directory}")
 out=${2:?new output folder}
 mkdir -p "$out"
 extra=()
+if [[ ${SPACE_RELEASES:-0} == 1 ]]; then
+  [[ ${FRONT_FEATURES:-0} == 1 ]] || exit 2
+  extra+=(--space_releases)
+fi
 if [[ ${FRONT_FEATURES:-0} == 1 ]]; then extra+=(--front_features); fi
+if [[ -n ${MATCHER:-} ]]; then
+  [[ ${FRONT_FEATURES:-0} == 1 && -f "$MATCHER" ]] || exit 2
+  extra+=(--matcher "$MATCHER")
+fi
 test -f "$ckpt/model.safetensors"
 exec 9>>"$HOME/pai_jobs/.gpu0_launch.lock"
 flock -w 900 9
@@ -48,7 +56,7 @@ PY
   echo "$(date -Is) start $setting"
   timeout 12h python scripts/evaluate_matching.py "${extra[@]}" --setting "$setting" --output "$out/$setting.jsonl" \
     --policy_type=lerobot-smolvla --policy_checkpoint_path="$ckpt" --device=cuda:0 --headless \
-    --enable_cameras --num_envs=1 --eval_rounds=50 --seed=42 --stride="${STRIDE:-10}" >"$out/$setting.log" 2>&1
+    --enable_cameras --num_envs="${MATCHING_ENVS:-1}" --eval_rounds=50 --seed=42 --stride="${STRIDE:-10}" >"$out/$setting.log" 2>&1
   python scripts/summarize_matching.py "$out" >"$out/report.json"
   python - "$out/report.json" "$setting" <<'PY'
 import json,sys

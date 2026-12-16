@@ -7,12 +7,12 @@ def chroma(rgb):
     return rgb / np.maximum(rgb.sum(axis=-1, keepdims=True), 1)
 
 
-def locate(rgb):
+def extract(rgb):
     if rgb.shape != (480, 640, 3) or rgb.dtype != np.uint8:
         raise ValueError("Expected 640x480 RGB uint8")
     boxes = chroma(np.array([np.median(rgb[181:202, x-23:x+23], axis=(0, 1))
                              for x in (452, 320, 185)]))
-    centers, destinations = [], []
+    centers, colors = [], []
     for start, end in ((403, 590), (241, 400), (50, 238)):
         crop = rgb[272:415, start:end].astype(np.float32)
         background = np.median(crop, axis=(0, 1))
@@ -27,8 +27,13 @@ def locate(rgb):
         core = cv2.erode((labels == label).astype(np.uint8), np.ones((5,5), np.uint8))
         pixels = crop[core.astype(bool)]
         color = chroma(np.median(pixels, axis=0))
-        destinations.append(int(np.linalg.norm(boxes-color, axis=1).argmin()))
-    return np.array(centers), destinations
+        colors.append(color)
+    return np.array(centers), np.array(colors), boxes
+
+
+def locate(rgb):
+    centers, colors, boxes = extract(rgb)
+    return centers, [int(np.linalg.norm(boxes-color, axis=1).argmin()) for color in colors]
 
 
 NAMES = ["image_dx", "image_dy", "destination", "previous_destination",
