@@ -4,8 +4,8 @@
 #
 # Every test runs 50 episodes of at most 60 s with seed 42. Its blocks and boxes take their colors from the test's
 # palette, the blocks have distinctBlockColors different colors, and the three boxes have different colors that
-# include every block color but unmatchedColors of them (0 when not given). The color combinations take turns, so
-# their counts differ by at most one.
+# include every block color but unmatchedColors of them (0 when not given). A box may also take a fill color when
+# the palette has too few left. The color combinations take turns, so their counts differ by at most one.
 #
 # Must equal SETTINGS, EPISODES and SEED in color_matching/evaluation.py, and the RGB values (linear)
 # COLORS in color_matching/layout.py (tests/test_evaluation.py checks both).
@@ -30,11 +30,12 @@ spec:same_color_2 a cp:EvaluationSetting ; cp:name "same_color_2" ; cp:distinctB
     cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
 spec:same_color_1 a cp:EvaluationSetting ; cp:name "same_color_1" ; cp:distinctBlockColors 1 ;
     cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
-# One block has no box. All three: the 5 training colors leave 2 for the blocks, so two of them share one.
+# One block has no box. All three: the 5 training colors leave 2 for the boxes, the third is an OOD color.
 spec:unmatched_1 a cp:EvaluationSetting ; cp:name "unmatched_1" ; cp:distinctBlockColors 3 ; cp:unmatchedColors 1 ;
     cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
-spec:unmatched_3 a cp:EvaluationSetting ; cp:name "unmatched_3" ; cp:distinctBlockColors 2 ; cp:unmatchedColors 2 ;
-    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple .
+spec:unmatched_3 a cp:EvaluationSetting ; cp:name "unmatched_3" ; cp:distinctBlockColors 3 ; cp:unmatchedColors 3 ;
+    cp:hasPaletteColor spec:red , spec:blue , spec:green , spec:yellow , spec:purple ;
+    cp:hasFillColor spec:orange , spec:cyan , spec:pink , spec:brown , spec:white .
 
 spec:red    a cp:PaletteColor ; cp:name "red"    ; cp:colorR 0.80 ; cp:colorG 0.02 ; cp:colorB 0.02 .
 spec:blue   a cp:PaletteColor ; cp:name "blue"   ; cp:colorR 0.02 ; cp:colorG 0.08 ; cp:colorB 0.80 .

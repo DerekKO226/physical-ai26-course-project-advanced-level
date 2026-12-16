@@ -21,11 +21,13 @@ SEED = 42
 
 class Setting(NamedTuple):
     palette: tuple[str, ...]
-    """The colors of the blocks and the boxes."""
+    """The colors of the blocks and, but for ``fill``, of the boxes."""
     block_colors: int
     """Number of different colors among the three blocks."""
     unmatched: int = 0
     """How many of those colors no box has. The blocks of such a color belong on the table."""
+    fill: tuple[str, ...] = ()
+    """Box colors for when the palette has too few colors left that no block has."""
 
 
 SETTINGS = {
@@ -34,14 +36,15 @@ SETTINGS = {
     "same_color_2": Setting(tuple(sorted(TRAIN_COLORS)), 2),
     "same_color_1": Setting(tuple(sorted(TRAIN_COLORS)), 1),
     "unmatched_1": Setting(tuple(sorted(TRAIN_COLORS)), 3, 1),  # one block without a box
-    "unmatched_3": Setting(tuple(sorted(TRAIN_COLORS)), 2, 2),  # no block has a box; 5 colors leave room for 2
+    # No block has a box: the boxes take the 2 training colors left and 1 OOD color.
+    "unmatched_3": Setting(tuple(sorted(TRAIN_COLORS)), 3, 3, tuple(sorted(OOD_COLORS))),
 }
 
 
 def combinations(setting: str) -> list[tuple[tuple[str, ...], tuple[str, ...]]]:
     """The color combinations of ``setting``: the block colors as a sorted multiset ("red", "red", "blue") and,
     sorted, the block colors that no box has."""
-    palette, k, unmatched = SETTINGS[setting]
+    palette, k, unmatched, _ = SETTINGS[setting]
     multisets = [c for c in combinations_with_replacement(palette, len(BLOCKS)) if len(set(c)) == k]
     return [(c, m) for c in multisets for m in subsets(sorted(set(c)), unmatched)]
 
@@ -54,7 +57,10 @@ def eval_plan(setting: str, seed: int, episode: int) -> EpisodePlan:
     multiset, unmatched = combos[episode % len(combos)]
     block_colors = tuple(rng.sample(multiset, len(BLOCKS)))
     used = sorted(set(block_colors) - set(unmatched))
-    distractors = rng.sample([c for c in SETTINGS[setting].palette if c not in block_colors], len(BOXES) - len(used))
+    free = [c for c in SETTINGS[setting].palette if c not in block_colors]
+    need = len(BOXES) - len(used)
+    distractors = rng.sample(free, min(need, len(free)))
+    distractors += rng.sample(SETTINGS[setting].fill, need - len(distractors))
     box_colors = tuple(rng.sample(used + distractors, len(BOXES)))
     block_xy = tuple(
         tuple(v + rng.uniform(-BLOCK_RANGE, BLOCK_RANGE) for v in BLOCK_REFERENCE_XY[block]) for block in BLOCKS

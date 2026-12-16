@@ -30,6 +30,8 @@ cp:hasSetting a owl:ObjectProperty ; rdfs:domain cp:EvaluationPlan ; rdfs:range 
 cp:hasEvaluationRun a owl:ObjectProperty ; rdfs:domain cp:EvaluationLog ; rdfs:range cp:EvaluationRun .
 cp:distinctBlockColors a owl:DatatypeProperty ; rdfs:range xsd:positiveInteger ;
     rdfs:comment "Number of different colors among the blocks of every episode."@en .
+cp:hasFillColor a owl:ObjectProperty ; rdfs:domain cp:EvaluationSetting ; rdfs:range cp:PaletteColor ;
+    rdfs:comment "A color a box may take when the palette has too few colors left that no block has."@en .
 cp:unmatchedColors a owl:DatatypeProperty ; rdfs:range xsd:nonNegativeInteger ;
     rdfs:comment "How many of the block colors no box has (0 when not given); those blocks belong on the table."@en .
 cp:episodes a owl:DatatypeProperty ; rdfs:range xsd:positiveInteger ; rdfs:comment "Counted episodes per test."@en .

@@ -26,14 +26,14 @@ def plans(setting, n=EPISODES, seed=SEED):
 
 @pytest.mark.parametrize("setting", SETTINGS)
 def test_scenes_follow_their_test(setting):
-    palette, k, unmatched = SETTINGS[setting]
+    palette, k, unmatched, fill = SETTINGS[setting]
     scenes = plans(setting)
     assert scenes == plans(setting)  # the same for every model and run
     no_box_colors = [tuple(sorted(set(p.block_colors) - set(p.box_colors))) for p in scenes]
     counts = Counter((tuple(sorted(p.block_colors)), m) for p, m in zip(scenes, no_box_colors))
     assert set(counts) == set(combinations(setting)) and max(counts.values()) - min(counts.values()) <= 1
     for p, m in zip(scenes, no_box_colors):
-        assert set(p.block_colors + p.box_colors) <= set(palette)
+        assert set(p.block_colors) <= set(palette) and set(p.box_colors) <= set(palette + fill)
         assert len(set(p.block_colors)) == k and len(set(p.box_colors)) == len(BOXES) and len(m) == unmatched
 
 
@@ -43,11 +43,13 @@ def test_plan_file_matches_the_code():
     assert (int(graph.value(plan, CP.episodes)), int(graph.value(plan, CP.seed))) == (EPISODES, SEED)
     declared = {}
     for setting in graph.objects(plan, CP.hasSetting):
-        palette = graph.objects(setting, CP.hasPaletteColor)
-        colors = {str(graph.value(c, CP.name)): tuple(float(graph.value(c, p)) for p in (CP.colorR, CP.colorG, CP.colorB)) for c in palette}
-        assert all(COLORS[name] == rgb for name, rgb in colors.items())
+        palette, fill = ({
+            str(graph.value(c, CP.name)): tuple(float(graph.value(c, p)) for p in (CP.colorR, CP.colorG, CP.colorB))
+            for c in graph.objects(setting, prop)
+        } for prop in (CP.hasPaletteColor, CP.hasFillColor))
+        assert all(COLORS[name] == rgb for name, rgb in {**palette, **fill}.items())
         k, unmatched = (int(graph.value(setting, p) or 0) for p in (CP.distinctBlockColors, CP.unmatchedColors))
-        declared[str(graph.value(setting, CP.name))] = (tuple(sorted(colors)), k, unmatched)
+        declared[str(graph.value(setting, CP.name))] = (tuple(sorted(palette)), k, unmatched, tuple(sorted(fill)))
     assert declared == SETTINGS
 
 
@@ -90,6 +92,7 @@ def test_logs_of_every_test_pass(tmp_path):
         ("same_color_2", lambda s: [replace(s[0], box_colors=(s[0].box_colors[0],) * 3), *s[1:]], "two boxes have the same color"),
         ("in_distribution", lambda s: [replace(s[0], box_colors=("blue", "green", "yellow")), *s[1:]], "have no box; the test has 0"),
         ("unmatched_1", lambda s: [replace(s[0], box_colors=tuple(sorted(set(s[0].block_colors)))), *s[1:]], "0 block color(s) have no box; the test has 1"),
+        ("in_distribution", lambda s: [replace(s[0], box_colors=(*s[0].box_colors[:2], "white")), *s[1:]], "uses 'white', which is not a color"),
         ("in_distribution", lambda s: [s[0]] * 50, "the counts must differ by at most one"),
     ],
 )

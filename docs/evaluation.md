@@ -13,10 +13,11 @@ general shell.
 | `same_color_2` | `eval/color_matching_same_color_2_eval.py` | 2 training colors, two blocks share one | 20, 2 or 3 episodes each |
 | `same_color_1` | `eval/color_matching_same_color_1_eval.py` | 1 training color for all three blocks | 5, 10 episodes each |
 | `unmatched_1` | `eval/color_matching_unmatched_1_eval.py` | 3 different training colors; no box has one of them | 30, 1 or 2 episodes each |
-| `unmatched_3` | `eval/color_matching_unmatched_3_eval.py` | 2 training colors, two blocks share one; no box has either | 20, 2 or 3 episodes each |
+| `unmatched_3` | `eval/color_matching_unmatched_3_eval.py` | 3 different training colors; no box has any of them | 10, 5 episodes each |
 
 In every setting the three boxes have different colors from the same palette, including every block color but the
-ones of the `unmatched` settings; a box whose color no block has is a distractor. A block whose color no box has
+ones of the `unmatched` settings; a box whose color no block has is a distractor. In `unmatched_3` the palette has
+only 2 colors left for the boxes, so the third box takes a random OOD color. A block whose color no box has
 belongs on the table: it must end in no box and not lifted. An episode with such a block succeeds when its time runs
 out with every block where it belongs, so it never ends early. In a combination the colors without a box count too:
 in `unmatched_1` "blue-green-red without red" and "blue-green-red without blue" are two. Everything else is as in
@@ -33,7 +34,7 @@ The training data never has a distractor box: its three boxes always have the th
 | `in_distribution`, `ood_color` | 0 |
 | `same_color_2`, `unmatched_1` | 1 |
 | `same_color_1` | 2 |
-| `unmatched_3` | 3: no box has a block color |
+| `unmatched_3` | 3: the 2 other training colors and 1 OOD color |
 
 A drop in `same_color_2`, `same_color_1` and the `unmatched` settings therefore cannot be told apart between their
 block colors and the distractor boxes, which are both new to the policy. Only `in_distribution` and `ood_color` show
@@ -89,7 +90,8 @@ Pass one log per setting and model; the model is the logged `--policy_checkpoint
 log against [eval/evaluation.ttl](../eval/evaluation.ttl) with SHACL (`color_verification/evaluation/shapes.ttl`):
 
 - the log is of a known setting, with seed 42, the 60 s time limit and 50 counted episodes;
-- every block and box color belongs to the setting's palette, the blocks have the setting's number of different colors,
+- every block and box color belongs to the setting's palette (a box may also take an OOD color in `unmatched_3`),
+  the blocks have the setting's number of different colors,
   the three boxes have different colors, and the number of block colors no box has is the setting's (0 but in the
   `unmatched` settings);
 - the color combinations of the setting have episode counts that differ by at most one.

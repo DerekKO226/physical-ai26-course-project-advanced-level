@@ -1,5 +1,5 @@
-"""Evaluation test "Unmatched: 3 blocks": 2 training colors, two blocks share one; no box has either color,
-so every block belongs on the table.
+"""Evaluation test "Unmatched: 3 blocks": 3 different training colors; the boxes have the 2 other training colors
+and 1 OOD color, so no block has a box and every block belongs on the table.
 
 Run it as in docs/evaluation.md.
 """
