@@ -99,3 +99,4 @@ verification store. Only what this task adds is here. The USD files are our own;
    | General | `source scripts/gen_env.sh` | verification, evaluation report, `make test`, LeRobot tools |
 
 Then follow [docs/data_collection.md](docs/data_collection.md) and [docs/evaluation.md](docs/evaluation.md).
+[docs/data_design.md](docs/data_design.md) lists the colors, the color sets, the scene and the tests.
