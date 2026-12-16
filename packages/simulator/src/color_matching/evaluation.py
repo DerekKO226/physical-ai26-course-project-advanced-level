@@ -7,9 +7,11 @@ on the table. A scene depends only on the test, the seed and the episode id, so 
 
 from __future__ import annotations
 
+import json
 import random
 from itertools import combinations as subsets
 from itertools import combinations_with_replacement
+from pathlib import Path
 from typing import NamedTuple
 
 from .layout import BLOCK_RANGE, BLOCK_REFERENCE_XY, BLOCKS, BOXES, OOD_COLORS, TRAIN_COLORS
@@ -39,6 +41,13 @@ SETTINGS = {
     # No block has a box: the boxes take the 2 training colors left and 1 OOD color.
     "unmatched_3": Setting(tuple(sorted(TRAIN_COLORS)), 3, 3, tuple(sorted(OOD_COLORS))),
 }
+
+
+def train_dataset(checkpoint: str | Path | None) -> str | None:
+    """The dataset the weights at ``checkpoint`` were trained on: ``dataset.repo_id`` of the ``train_config.json``
+    that LeRobot writes next to them. ``None`` without that file."""
+    path = Path(checkpoint or "") / "train_config.json"
+    return json.loads(path.read_text())["dataset"]["repo_id"] if checkpoint and path.is_file() else None
 
 
 def combinations(setting: str) -> list[tuple[tuple[str, ...], tuple[str, ...]]]:

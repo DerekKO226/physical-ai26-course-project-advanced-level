@@ -29,8 +29,10 @@ the task text and the 60 s limit.
 For the all-bridge ablation ([data_collection.md](data_collection.md#ablation-all-bridge)) each test has a second eval
 file, `eval/color_matching_all_bridge_<setting>_eval.py`, with a bridge block in every slot. The scenes do not depend
 on the shapes, so episode *i* of a test has the same colors, positions and light in both files. Run the models of
-both datasets on both files to compare them. The outcome log records `"shapes": "all_bridge"` in its header, and the
-report shows those logs in a section of their own per checkpoint, `<checkpoint> (shapes: all_bridge)`.
+both datasets on both files to compare them ([step 1](#1-run-the-tests) shows the four runs per policy). The
+weights of either dataset run with the same command; only the checkpoint and the shapes change. The outcome log
+records `"shapes": "all_bridge"` in its header, and the report shows those logs in a section of their own per
+checkpoint, `<checkpoint> (shapes: all_bridge)`.
 
 ## Limitation: box colors
 
@@ -50,17 +52,46 @@ the boxes as in training. Like the training data, every test draws the box order
 
 ## 1. Run the tests
 
-From the root of this folder, once per setting and model:
+`scripts/run_eval.sh` runs the six tests for one checkpoint and one shape set, one after the other:
+
+```bash
+scripts/run_eval.sh --policy_type lerobot-act --checkpoint <checkpoint>/pretrained_model --shapes mixed
+```
+
+| Option | Meaning |
+|---|---|
+| `--policy_type` | `lerobot-act` or `lerobot-smolvla` |
+| `--checkpoint` | The weights, of a model trained on either dataset |
+| `--shapes` | `mixed` (default): `eval/color_matching_<setting>_eval.py`. `all_bridge`: `eval/color_matching_all_bridge_<setting>_eval.py` |
+| `--settings` | Some of the tests, e.g. `"in_distribution ood_color"`. Default: all six |
+| `--num_envs` | Environments in parallel, default 10 |
+| `--dry_run` | Print the commands only |
+| `-- <args>` | More `rollout.py` flags, passed last; `-- --eval_rounds 2` makes a short check that the spec check rejects |
+
+For the all-bridge ablation, run each policy's two checkpoints on both shape sets:
+
+```bash
+scripts/run_eval.sh --policy_type lerobot-act --checkpoint <ACT trained on -01> --shapes mixed
+scripts/run_eval.sh --policy_type lerobot-act --checkpoint <ACT trained on -01> --shapes all_bridge
+scripts/run_eval.sh --policy_type lerobot-act --checkpoint <ACT trained on -01-all-bridge> --shapes mixed
+scripts/run_eval.sh --policy_type lerobot-act --checkpoint <ACT trained on -01-all-bridge> --shapes all_bridge
+```
+
+A failed test does not stop the others. The console output of each test goes to
+`outputs/eval_runs/<checkpoint name>_<shapes>_<setting>.log`. The summary, with each test's exit status, outcome log
+and success rate, goes to `outputs/eval_runs/<checkpoint name>_<shapes>_summary.txt`. At the end the script prints the
+`eval_report.py` command for those outcome logs.
+
+Each test is one run of the course's `rollout.py`, which you can also start by hand from the root of this folder:
 
 ```bash
 python $COURSE_ROOT/scripts/rollout.py --task eval/color_matching_in_distribution_eval.py \
     --policy_type lerobot-act --policy_checkpoint_path <checkpoint>/pretrained_model \
-    --device cuda --enable_cameras --headless --seed 42 --eval_rounds 50 --num_envs 4
+    --device cuda --enable_cameras --headless --seed 42 --eval_rounds 50 --num_envs 10
 ```
 
-Use `lerobot-smolvla` for SmolVLA. The course's [rollout guide](../../physical-ai26-course-project/docs/rollout.md)
-describes the other flags. Keep `--seed 42`, `--eval_rounds 50` and the default 60 s episodes (no `--episode_length_s`): the spec check
-requires them.
+The course's [rollout guide](../../physical-ai26-course-project/docs/rollout.md) describes the other flags. Keep
+`--seed 42`, `--eval_rounds 50` and the default 60 s episodes (no `--episode_length_s`): the spec check requires them.
 
 **How the scenes stay the same.** `color_matching/evaluation.py` derives the scene of an episode (block colors, box
 colors, block positions) from the setting, the seed and the episode id that rollout counts. The light comes from the
@@ -72,10 +103,13 @@ Each run writes two logs:
 | Log | Written by | Content |
 |---|---|---|
 | `outputs/rollout/<time>.jsonl` | `rollout.py` | Status, start positions and light of every episode; the official success rate |
-| `outputs/eval/<time>.jsonl` | the eval file's `outcome_log` term | The same, plus the colors (`factors.object_color`), every block's outcome, the completion time, and the rollout command |
+| `outputs/eval/<time>.jsonl` | the eval file's `outcome_log` term | The same, plus the colors (`factors.object_color`), every block's outcome, the completion time, the rollout command, the block shapes (`shapes`) and the training dataset (`train_dataset`) |
 
 Both are written at the step an episode ends, so they agree episode by episode. Like rollout, the outcome log leaves
 out the episodes past `--eval_rounds` that the extra environments of the last round run.
+
+`train_dataset` is `dataset.repo_id` of the checkpoint's `train_config.json`, which LeRobot writes next to the weights
+(for example `taica-physical-ai-2026fw/toy-blocks-color-matching-01`). It is `null` when there is none.
 
 ## 2. Check a test without a model (optional)
 
@@ -104,7 +138,9 @@ log against [eval/evaluation.ttl](../eval/evaluation.ttl) with SHACL (`color_ver
   `unmatched` settings);
 - the color combinations of the setting have episode counts that differ by at most one.
 
-A log that breaks a rule is reported and marked "no" under *Follows the test*. Then it prints, per model:
+A log that breaks a rule is reported and marked "no" under *Follows the test*. Then it prints, per model, under a
+line "Trained on" with a link to the training dataset's Hub page. For logs written before `train_dataset` existed,
+the report reads the training dataset from the checkpoint; it shows "unknown" when the checkpoint is not there:
 
 | Metric | Definition |
 |---|---|
