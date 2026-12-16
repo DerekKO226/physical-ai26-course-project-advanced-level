@@ -4,7 +4,8 @@ What the training data and the evaluation tests contain, and the simulated scene
 positions are those of `packages/simulator/src/color_matching/layout.py`; the dataset figures are counted from the
 120 episodes of round 1 ([taica-physical-ai-2026fw/toy-blocks-color-matching-01](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01)).
 How to record and verify the data is in [data_collection.md](data_collection.md), how to run the tests in
-[evaluation.md](evaluation.md).
+[evaluation.md](evaluation.md). The all-bridge ablation, with a bridge block in every slot, is at the
+[end](#ablation-all-bridge).
 
 ## Colors
 
@@ -65,7 +66,7 @@ The 120 episodes have 193,800 frames at 60 fps, all recorded by the state machin
 | Action | 8: 7 joint targets and the gripper |
 | Front camera | At (1.25, 0, 0.85) m, looking at (0.43, 0, 0.03), focal length 55 |
 | Table | 0.75 m high; the table top is z = 0 |
-| Blocks | Bridge 4.8 cm, cylinder 3.6 cm, triangle 5.0 cm high. Reference points at x = 0.575 m, y = +0.2 / 0 / -0.2 m |
+| Blocks | Bridge 4.8 cm, cylinder 3.6 cm, triangle 5.0 cm high. Reference points at x = 0.575 m, y = +0.2 / 0 / -0.2 m. The ablation has a bridge at all three ([below](#ablation-all-bridge)) |
 | Boxes | 20 x 14 x 8 cm outside, 0.5 cm walls. At x = 0.35 m, y = +0.17 / 0 / -0.17 m (left, center, right) |
 | Light | One disk light 2.2 m above the table, radius 0.6 m |
 | Task text | Always "pick up each block and place it into the box of the same color." |
@@ -102,3 +103,45 @@ id, so every model sees the same scenes.
 
 Everything else is as in training: block positions within +-5 cm of their reference points (new samples), the box
 positions, the light ranges, the task text and the 60 s limit.
+
+## Ablation: all bridge
+
+A second training set and a second copy of every test, with a bridge block in every slot, so that the three blocks
+differ only in color. It asks whether a policy matches colors or leans on the block shapes. The dataset is
+[taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge): 120 episodes, 193,800 frames at 60 fps,
+all recorded by the state machine.
+
+**Slots.** The block names `bridge_block`, `cylinder_block` and `triangle_block` are slots: a start area, a pick order
+and the dataset columns of one block. The task puts the shape of the same name in each slot; the ablation puts a
+bridge in all three. The columns keep the slot names, so `object_position.cylinder_block` is the bridge in the middle
+slot (y = 0).
+
+| | Task (`mixed`) | Ablation (`all_bridge`) |
+|---|---|---|
+| Environment | `HCIS-ToyBlocksColorMatching-SingleArm-v0` | `HCIS-ToyBlocksColorMatching-AllBridge-SingleArm-v0` |
+| Block in the slot at y = +0.2 / 0 / -0.2 m | bridge / cylinder / triangle | bridge / bridge / bridge |
+| Block height | 4.8 / 3.6 / 5.0 cm | 4.8 cm each |
+| Grasp height of the state machine (point between the fingertips) | 3.0 / 1.8 / 2.0 cm | 3.0 cm each |
+| Training data | Round 1, above | Episode *i* repeats the scene of episode *i* of round 1 |
+| Eval files | `eval/color_matching_<setting>_eval.py` | `eval/color_matching_all_bridge_<setting>_eval.py` |
+
+**Training data.** Episode *i* has the block colors, the box order, the block start positions and the light
+(intensity, color temperature) of episode *i* of the round 1 dataset; the light randomization is off and the recorded
+values are set instead. The color cases, box orders, position cells and light bins are therefore those counted above:
+120 episodes, 2 per case, with the same [box color limitation](data_collection.md#limitation-box-colors). Everything
+else in the scene is unchanged.
+
+| Check against round 1 | Measured |
+|---|---|
+| Episodes | 120, episode *i* from source episode *i* (`meta/collection_log.jsonl`), recorded in 2 runs |
+| Block and box colors, light in the first frame | Equal in all 120 episodes |
+| Block start positions | Within 1.5 mm in episodes 0 and 2, the first of each run; within 0.002 mm in the others |
+| Block start height | 2.4 cm (half the bridge) in every slot |
+| Episode length | 26.9 s (1,615 frames) in every episode, as in round 1 |
+| Last frame | Every block in the box of its color |
+| Coverage specs (`store.py verify`) | All three met |
+
+**Evaluation tests.** Each of the six tests has an all-bridge eval file. The scene of an episode depends only on the
+test, the seed and the episode id, not on the shapes, so episode *i* has the same block colors, box colors, block
+positions and light in both files. The outcome log records `"shapes": "all_bridge"`, and the report shows those logs in
+a section of their own. Run the models of both datasets on both sets of files to compare them.

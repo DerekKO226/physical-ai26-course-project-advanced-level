@@ -47,7 +47,7 @@ hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01 --repo-type da
 | `same_color_2` | Two blocks share a color; 1 distractor box |
 | `same_color_1` | All three blocks share a color; 2 distractor boxes |
 | `unmatched_1` | One block has no box of its color and belongs on the table |
-| `unmatched_3` | No block has a box of its color; all belong on the table |
+| `unmatched_3` | 3 training colors and no box of any of them (the 2 other training colors and 1 OOD color); all belong on the table |
 
 > A distractor is a box whose color no block has.
 
@@ -63,11 +63,24 @@ SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has 
 | `same_color_2` | 2.0% [0.4, 10.5] | 4.0% [1.1, 13.5] |
 | `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
 | `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
-| `unmatched_3` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+| `unmatched_3` (earlier design) | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+
+The `unmatched_3` results are of its earlier design (two blocks share one of 2 training colors) and still need a run
+of the current test.
 
 ### Ablation test
 **Ablation: all bridge.** A second dataset with a bridge block in every slot repeats the scenes of this one episode by
-episode, so the blocks differ only in color. Each evaluation test has an all-bridge eval file too. See
+episode, so the blocks differ only in color. Each evaluation test has an all-bridge eval file too. The dataset is
+[taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge), 120 episodes paired with
+those of round 1; the results above do not include it. Download it next to the first:
+
+```bash
+hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge --repo-type dataset \
+    --local-dir datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge
+```
+
+See
+[docs/data_design.md](docs/data_design.md#ablation-all-bridge),
 [docs/data_collection.md](docs/data_collection.md#ablation-all-bridge) and
 [docs/evaluation.md](docs/evaluation.md#ablation-all-bridge).
 
@@ -79,16 +92,16 @@ verification store. Only what this task adds is here. The USD files are our own;
 
 | Path | Content |
 |---|---|
-| `packages/simulator/src/color_matching/layout.py` | Colors (RGB), block and box sizes, start positions |
-| `packages/simulator/src/color_matching/planner.py` | Which colors and positions each episode gets, so that a round ends evenly covered |
-| `packages/simulator/src/color_matching/tasks/` | Environment `HCIS-ToyBlocksColorMatching-SingleArm-v0` and its success condition |
-| `packages/simulator/src/color_matching/datagen/state_machine/` | State machine: bridge, cylinder, triangle |
+| `packages/simulator/src/color_matching/layout.py` | Colors (RGB), block and box sizes, start positions, the shape in each block slot (`mixed` or `all_bridge`) |
+| `packages/simulator/src/color_matching/planner.py` | Which colors and positions each episode gets, so that a round ends evenly covered; the replay of a dataset's scenes for the ablation |
+| `packages/simulator/src/color_matching/tasks/` | Environments `HCIS-ToyBlocksColorMatching-SingleArm-v0` and `HCIS-ToyBlocksColorMatching-AllBridge-SingleArm-v0`, and their success condition |
+| `packages/simulator/src/color_matching/datagen/state_machine/` | State machine: bridge, cylinder, triangle; grasp height by shape |
 | `packages/simulator/assets/objects/` | USD files, written by `scripts/make_assets.py` |
 | `packages/data_verification/src/color_verification/` | New axis Visual Task Object: color combinations (ontology, SHACL, counts) |
 | `packages/simulator/src/color_matching/evaluation.py` | The scenes of the six evaluation tests, one per episode id |
 | `packages/data_verification/src/color_verification/evaluation/` | Spec check (ontology, SHACL) and metrics of the evaluation logs |
 | `specs/toy_blocks_color_matching/` | Coverage requirements of the three axes |
-| `eval/` | Eval files of the six tests for `rollout.py`, and `evaluation.ttl`, the tests as a spec |
+| `eval/` | Eval files of the six tests for `rollout.py`, an all-bridge copy of each, and `evaluation.ttl`, the tests as a spec |
 | `scripts/` | `preview_colors.py`, `datagen/generate.py`, `teleop.py`, `store.py`, `eval_report.py` |
 | `datasets/`, `stores/`, `outputs/` | Written at run time, not in git |
 
@@ -105,4 +118,5 @@ verification store. Only what this task adds is here. The USD files are our own;
    | General | `source scripts/gen_env.sh` | verification, evaluation report, `make test`, LeRobot tools |
 
 Then follow [docs/data_collection.md](docs/data_collection.md) and [docs/evaluation.md](docs/evaluation.md).
-[docs/data_design.md](docs/data_design.md) lists the colors, the color sets, the scene and the tests.
+[docs/data_design.md](docs/data_design.md) lists the colors, the color sets, the scene, the tests and the all-bridge
+ablation.
