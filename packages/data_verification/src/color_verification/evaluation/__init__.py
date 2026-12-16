@@ -60,6 +60,12 @@ class EvalLog:
     def checkpoint(self) -> str:
         return _flag(self.header.get("argv", []), "--policy_checkpoint_path") or "(no checkpoint)"
 
+    @property
+    def policy(self) -> str:
+        """The checkpoint, and the action horizon when the rollout replaced it (``--policy_action_horizon``)."""
+        horizon = _flag(self.header.get("argv", []), "--policy_action_horizon")
+        return f"{self.checkpoint}, action horizon {horizon}" if horizon else self.checkpoint
+
 
 def read_log(path: str | Path) -> EvalLog:
     lines = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
@@ -192,8 +198,8 @@ def report(logs: list[EvalLog], settings: list[str], findings: list[Finding]) ->
     if findings:
         lines += ["## Spec findings", ""]
         lines += [f"- **{f.severity}** {f.message} ({len(f.focus_nodes)} node(s))" for f in findings] + [""]
-    for checkpoint in sorted({log.checkpoint for log in logs}):
-        mine = {log.setting: log for log in logs if log.checkpoint == checkpoint}
+    for checkpoint in sorted({log.policy for log in logs}):
+        mine = {log.setting: log for log in logs if log.policy == checkpoint}
         results = {s: metrics(mine[s].runs) for s in settings if s in mine}
         base = results.get(settings[0])
         lines += [f"## {checkpoint}", ""]
@@ -221,4 +227,149 @@ def report(logs: list[EvalLog], settings: list[str], findings: list[Finding]) ->
         for setting, m in results.items():
             lines += [f"| {setting} | {c} | {_pct(right, placed)} |" for c, (right, placed) in m.per_color.items()]
         lines.append("")
+    return "\n".join(lines)
+
+
+# ---- Box choice (logs with a ``box`` field) -----------------------------------------------------------------------
+
+POSITIONS = {"box_left": "left", "box_center": "center", "box_right": "right"}
+ASSIGNMENTS = ("all right", "two swapped", "three shifted", "two in one box", "not all in a box")
+
+
+@dataclass
+class BoxChoice:
+    """Where the blocks went, over the blocks that ended in a box and whose color a box has."""
+
+    per_block: dict[str, tuple[int, int]]
+    """Block (also the pick step) -> (blocks in the box of their color, blocks in a box)."""
+    per_position: dict[str, tuple[int, int]]
+    """Position of the box of the block's color -> (blocks in it, blocks in a box)."""
+    confusion: Counter
+    """(position of the box of the block's color, position of the box it is in) -> blocks."""
+    assignments: Counter
+    """Episodes per kind of assignment, of those whose three block colors each have a box."""
+
+
+def has_boxes(runs: list[dict]) -> bool:
+    return bool(runs) and all("box" in r for r in runs)
+
+
+def _target_boxes(colors: dict[str, str], blocks) -> dict[str, str | None]:
+    """Block -> the box of its color, or None."""
+    by_color = {c: name for name, c in colors.items() if name not in blocks}
+    return {b: by_color.get(colors[b]) for b in blocks}
+
+
+def box_choice(runs: list[dict]) -> BoxChoice:
+    """Which box every block went into, per pick step, per position and per kind of assignment."""
+    per_block, per_position = Counter(), Counter()
+    placed_block, placed_position = Counter(), Counter()
+    confusion, assignments = Counter(), Counter()
+    for r in runs:
+        blocks = list(r["outcome"])
+        target = _target_boxes(r["factors"]["object_color"], blocks)
+        chosen = r["box"]
+        for b in blocks:
+            if target[b] is None or chosen[b] is None:
+                continue
+            right = chosen[b] == target[b]
+            placed_block[b] += 1
+            per_block[b] += right
+            placed_position[POSITIONS[target[b]]] += 1
+            per_position[POSITIONS[target[b]]] += right
+            confusion[(POSITIONS[target[b]], POSITIONS[chosen[b]])] += 1
+        if None in target.values():
+            continue
+        if None in chosen.values():
+            kind = "not all in a box"
+        elif len(set(chosen.values())) < len(blocks):
+            kind = "two in one box"
+        else:
+            wrong = sum(chosen[b] != target[b] for b in blocks)
+            kind = {0: "all right", 2: "two swapped", 3: "three shifted"}[wrong]
+        assignments[kind] += 1
+    return BoxChoice(
+        per_block={b: (per_block[b], n) for b, n in placed_block.items()},
+        per_position={p: (per_position[p], placed_position[p]) for p in POSITIONS.values() if placed_position[p]},
+        confusion=confusion,
+        assignments=assignments,
+    )
+
+
+def training_counts(dataset: str | Path) -> tuple[Counter, Counter]:
+    """(block color, box position) and (block, box position) counts of a LeRobot dataset's episodes: the position
+    is that of the box with the block's color. Colors are read from ``object_color.*`` of each episode's first frame."""
+    import pandas as pd
+
+    from color_matching.layout import BLOCKS, BOXES, COLORS
+
+    names = {tuple(round(v, 3) for v in rgb): name for name, rgb in COLORS.items()}
+    frames = pd.concat(pd.read_parquet(p) for p in sorted(Path(dataset).glob("data/*/*.parquet")))
+    first = frames[frames["frame_index"] == 0]
+    by_color, by_block = Counter(), Counter()
+    for _, row in first.iterrows():
+        colors = {n: names[tuple(round(float(v), 3) for v in row[f"object_color.{n}"])] for n in BLOCKS + BOXES}
+        for b, box in _target_boxes(colors, BLOCKS).items():
+            if box is not None:
+                by_color[(colors[b], POSITIONS[box])] += 1
+                by_block[(b, POSITIONS[box])] += 1
+    return by_color, by_block
+
+
+def mcnemar(a: list[dict], b: list[dict]) -> tuple[int, int, float]:
+    """Exact two-sided McNemar test of episode success over the episodes both runs have, paired by episode index.
+    Returns (successes of a only, successes of b only, p-value)."""
+    success_a = {r["episode"]: r["status"] == "succeeded" for r in a}
+    success_b = {r["episode"]: r["status"] == "succeeded" for r in b}
+    paired = sorted(success_a.keys() & success_b.keys())
+    only_a = sum(success_a[e] and not success_b[e] for e in paired)
+    only_b = sum(success_b[e] and not success_a[e] for e in paired)
+    n = only_a + only_b
+    tail = sum(math.comb(n, k) for k in range(min(only_a, only_b) + 1)) / 2**n if n else 1.0
+    return only_a, only_b, min(1.0, 2 * tail)
+
+
+def box_choice_report(logs: list[EvalLog], counts: tuple[Counter, Counter] | None = None) -> str:
+    """Markdown tables of ``box_choice`` per log that has the ``box`` field, next to the training data's counts."""
+    lines = []
+    for log in logs:
+        if not has_boxes(log.runs):
+            continue
+        c = box_choice(log.runs)
+        lines += [f"## Box choice: {log.policy}, {log.setting}", ""]
+        lines += ["Blocks in the box of their color, of those in a box, per block (the pick order):", ""]
+        header = "| Block | In its box |" + (" Training episodes per box position (L/C/R) |" if counts else "")
+        lines += [header, "|---|---|" + ("---|" if counts else "")]
+        for b, (right, placed) in c.per_block.items():
+            row = f"| {b} | {_pct(right, placed)} |"
+            if counts:
+                row += " " + "/".join(str(counts[1][(b, p)]) for p in POSITIONS.values()) + " |"
+            lines.append(row)
+        lines += ["", "Per position of the box of the block's color (rows) and the box it went into (columns):", ""]
+        lines += ["| Box of its color | In its box | " + " | ".join(POSITIONS.values()) + " |", "|---|---|---|---|---|"]
+        for p, (right, placed) in c.per_position.items():
+            cells = " | ".join(str(c.confusion[(p, q)]) for q in POSITIONS.values())
+            lines.append(f"| {p} | {_pct(right, placed)} | {cells} |")
+        lines += ["", "Episodes by assignment:", "", "| " + " | ".join(ASSIGNMENTS) + " |", "|---" * len(ASSIGNMENTS) + "|"]
+        lines += ["| " + " | ".join(str(c.assignments[k]) for k in ASSIGNMENTS) + " |", ""]
+    if counts:
+        colors = sorted({color for color, _ in counts[0]})
+        lines += ["## Training data: episodes per block color and box position", ""]
+        lines += ["| Color | " + " | ".join(POSITIONS.values()) + " |", "|---|---|---|---|"]
+        lines += [f"| {k} | " + " | ".join(str(counts[0][(k, p)]) for p in POSITIONS.values()) + " |" for k in colors]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def compare_report(a: EvalLog, b: EvalLog) -> str:
+    """Success, color matching and McNemar's test of two logs of the same test and seed."""
+    if (a.setting, a.header["seed"]) != (b.setting, b.header["seed"]):
+        raise ValueError(f"Not the same test and seed: {a.setting}/{a.header['seed']} and {b.setting}/{b.header['seed']}")
+    only_a, only_b, p = mcnemar(a.runs, b.runs)
+    lines = [f"## Paired comparison: {a.setting}", "", "| Run | Success | Color matching | Successes only here |"]
+    lines.append("|---|---|---|---|")
+    for log, only in ((a, only_a), (b, only_b)):
+        m = metrics(log.runs)
+        lines.append(f"| {log.policy} | {_pct(m.successes, m.episodes)} | {_pct(m.in_its_box, m.in_any_box)} | {only} |")
+    lines += ["", f"Exact McNemar test over the paired episodes: p = {p:.3g}", ""]
     return "\n".join(lines)

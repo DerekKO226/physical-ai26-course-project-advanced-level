@@ -77,6 +77,8 @@ class log_outcomes(ManagerTermBase):
     (in that box, but not inside the 1 cm margin or below the rim), ``wrong_box`` (in another box),
     ``held`` (lifted when the time ran out), ``dropped`` (was lifted, ended outside the boxes),
     ``not_grasped`` (never lifted, outside the boxes).
+
+    ``box`` names, for every block, the box it is in (as ``in_boxes`` finds it, rim margin included), or ``null``.
     """
 
     def __init__(self, cfg, env):
@@ -138,6 +140,7 @@ class log_outcomes(ManagerTermBase):
                 outcomes[block] = "held"
             else:
                 outcomes[block] = "dropped" if self._lifted[env_id, i] else "not_grasped"
+        boxes = {block: BOXES[int(near[i].nonzero()[0])] if near[i].any() else None for i, block in enumerate(BLOCKS)}
         return {
             "type": "episode",
             "episode": env.episode_ids[env_id],
@@ -149,6 +152,7 @@ class log_outcomes(ManagerTermBase):
             },
             "instruction": env.cfg.task_description,
             "outcome": outcomes,
+            "box": boxes,
             "time_s": round(float(env.episode_length_buf[env_id]) * env.step_dt, 3) if success else None,
         }
 
