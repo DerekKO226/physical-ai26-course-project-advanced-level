@@ -2,7 +2,7 @@
 
 A case is one assignment of three different training colors to the three blocks (60 in total). The
 planner is given the episodes already in the dataset and queues what is still missing, so an
-interrupted session and round 2 continue from the same state.
+interrupted session, and round 2 all continue from the same state.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from .layout import BLOCK_RANGE, BLOCK_REFERENCE_XY, BLOCKS, GRID, TRAIN_COLORS
+from .layout import BLOCK_RANGE, BLOCK_REFERENCE_XY, BLOCKS, GRID, TRAIN_COLORS, COLORS, BOXES
 
 CASES = list(itertools.permutations(TRAIN_COLORS, len(BLOCKS)))
 EPISODES_PER_CASE = {1: 2, 2: 3}
@@ -31,11 +31,18 @@ class EpisodePlan:
     needed: bool = True
     """False when the round already has every episode it needs; the episode must not be saved."""
 
+    def validate_collection(self):
+        if len(self.box_colors) != 3 or len(set(self.box_colors)) != 3 or not set(self.box_colors) <= COLORS.keys():
+            raise ValueError("Each scene needs three distinct, known box colors")
+        if len(self.block_colors) != 3 or not set(self.block_colors) <= set(self.box_colors):
+            raise ValueError("Every block must have exactly one matching box")
+
 
 @dataclass(frozen=True)
 class RecordedEpisode:
     block_colors: tuple[str, ...]
     block_xy: tuple[tuple[float, float], ...]
+    box_colors: tuple[str, ...] = ()
 
 
 def grid_cell(block: str, xy: tuple[float, float]) -> tuple[int, int]:
@@ -50,6 +57,9 @@ class CollectionPlanner:
         done = Counter(e.block_colors for e in recorded)
         self._queue = [case for case in CASES for _ in range(episodes_per_case - done[case])]
         self._rng.shuffle(self._queue)
+        self._orders = Counter((e.block_colors, e.box_colors) for e in recorded if e.box_colors)
+        self._destinations = Counter(tuple(e.box_colors.index(c) for c in e.block_colors)
+                                     for e in recorded if e.box_colors)
         # Episodes planned per cell: retries count too, so a cell that keeps failing does not block the round.
         self._cells = {b: Counter(grid_cell(b, e.block_xy[i]) for e in recorded) for i, b in enumerate(BLOCKS)}
 
@@ -60,12 +70,24 @@ class CollectionPlanner:
     def next(self) -> EpisodePlan:
         needed = bool(self._queue)
         case = self._queue.pop(0) if needed else self._rng.choice(CASES)
-        boxes = tuple(self._rng.sample(case, len(case)))
-        return EpisodePlan(case, boxes, tuple(self._sample_xy(b) for b in BLOCKS), needed)
+        # Select randomly among underrepresented layouts without repeating a case's box order.
+        choices = list(itertools.permutations(case))
+        self._rng.shuffle(choices)
+        def priority(order):
+            return self._orders[case, order], self._destinations[tuple(order.index(c) for c in case)]
+        boxes = min(choices, key=priority)
+        if needed:
+            self._orders[case, boxes] += 1
+            self._destinations[tuple(boxes.index(c) for c in case)] += 1
+        plan = EpisodePlan(case, boxes, tuple(self._sample_xy(b) for b in BLOCKS), needed)
+        plan.validate_collection()
+        return plan
 
     def retry(self, plan: EpisodePlan) -> None:
         """Queue the case of an episode that was not saved again, with new positions."""
         if plan.needed:
+            self._orders[plan.block_colors, plan.box_colors] -= 1
+            self._destinations[tuple(plan.box_colors.index(c) for c in plan.block_colors)] -= 1
             self._queue.append(plan.block_colors)
 
     def _sample_xy(self, block: str) -> tuple[float, float]:
@@ -85,6 +107,7 @@ def read_recorded_episodes(dataset_root: Path) -> list[RecordedEpisode]:
 
     names = {tuple(round(v, 3) for v in rgb): name for name, rgb in TRAIN_COLORS.items()}
     columns = [f"{prefix}.{b}" for prefix in ("object_color", "object_position") for b in BLOCKS]
+    columns += [f"object_color.{b}" for b in BOXES]
     episodes = {}
     for shard in sorted((dataset_root / "data").glob("**/*.parquet")):
         frames = pd.read_parquet(shard, columns=["episode_index", "frame_index", *columns])
@@ -92,6 +115,7 @@ def read_recorded_episodes(dataset_root: Path) -> list[RecordedEpisode]:
             episodes[row["episode_index"]] = RecordedEpisode(
                 tuple(names[tuple(round(float(v), 3) for v in row[f"object_color.{b}"])] for b in BLOCKS),
                 tuple(tuple(float(v) for v in row[f"object_position.{b}"][:2]) for b in BLOCKS),
+                tuple(names[tuple(round(float(v), 3) for v in row[f"object_color.{b}"])] for b in BOXES),
             )
     return [episodes[i] for i in sorted(episodes)]
 
