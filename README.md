@@ -65,6 +65,10 @@ SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has 
 | `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
 | `unmatched_3` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
 
+### Next experiments
+Why do the policies choose the wrong box even in `in_distribution`? [docs/improvement_plan.md](docs/improvement_plan.md)
+plans a diagnosis and a test of the action horizon at inference, without retraining, to run on an Nvidia Brev VM.
+
 ## How it relates to the course project
 
 The folder has the layout of `physical-ai26-course-project` and runs on top of it. The course project provides the
