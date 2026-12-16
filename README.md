@@ -38,6 +38,33 @@ hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01 --repo-type da
     --local-dir datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01
 ```
 
+## Evaluation results
+### Definition of test
+| Test | Condition |
+|---|---|
+| `in_distribution` | 3 training colors, one box each |
+| `ood_color` | 3 colors never used in training, one box each |
+| `same_color_2` | Two blocks share a color; 1 distractor box |
+| `same_color_1` | All three blocks share a color; 2 distractor boxes |
+| `unmatched_1` | One block has no box of its color and belongs on the table |
+| `unmatched_3` | No block has a box of its color; all belong on the table |
+
+> A distractor is a box whose color no block has.
+
+### Table of results
+ACT and SmolVLA, trained on round 1, ran through the six tests: ACT succeeds in 46% of the `in_distribution` episodes,
+SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has no box. See
+[docs/model_evaluation.md](docs/model_evaluation.md).
+
+| Test | ACT | SmolVLA |
+|---|---|---|
+| `in_distribution` | **46.0%** [33.0, 59.6] | 36.0% [24.1, 49.9] |
+| `ood_color` | **34.0%** [22.4, 47.8] | 16.0% [8.3, 28.5] |
+| `same_color_2` | 2.0% [0.4, 10.5] | 4.0% [1.1, 13.5] |
+| `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
+| `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+| `unmatched_3` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+
 ## How it relates to the course project
 
 The folder has the layout of `physical-ai26-course-project` and runs on top of it. The course project provides the
