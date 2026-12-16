@@ -54,6 +54,8 @@ python $COURSE_ROOT/scripts/rollout.py --task eval/color_matching_<setting>_eval
 ```
 
 - 50 episodes per test, seed 42, at most 60 s each. Both models saw the same scenes.
+- The task's blocks (bridge, cylinder, triangle) in training and in every test. The all-bridge ablation
+  ([evaluation.md](evaluation.md#ablation-all-bridge)) has its dataset, but no model has been evaluated on it yet.
 - `--num_envs 10` runs 10 episodes per round. It changes neither the scenes nor the results. It ran about 1.8 times
   faster per episode than 4. Each test took 23 to 29 minutes on one RTX 4090; all 12 took about 5 hours.
 - The report comes from `python scripts/eval_report.py outputs/eval/*.jsonl` (step 3 of evaluation.md).
