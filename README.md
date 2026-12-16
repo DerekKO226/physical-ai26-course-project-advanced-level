@@ -6,7 +6,10 @@ proposal: the task environment, the state machine that records every episode, a 
 used for the dataset), the coverage check of the recorded dataset, and the six test settings that the course's
 `rollout.py` runs, with their outcome log, spec check and metrics.
 
-Training is not part of it yet.
+This branch adds the [SmolVLA research schedule and results](docs/smolvla_schedule.md),
+the [three-shape control](docs/smolvla_control.md) and a separate
+[hybrid matching experiment](docs/smolvla_audit.md). The hybrid's RGB
+algorithm selects the destination. Its scores measure the complete system.
 
 > [!NOTE]
 > **Known limitation: box colors.** The 60 color cases fix only the colors of the blocks. The boxes always have the

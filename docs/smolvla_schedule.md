@@ -1,0 +1,81 @@
+# Group 4 SmolVLA research schedule
+
+Dates use Taipei time. This branch covers the original three shapes. The
+all-bridge geometry ablation is a separate team experiment. See the
+[control design](smolvla_control.md) and [team protocol](data_design.md).
+
+## Milestones
+
+| Date | Work | Evidence or decision |
+|---|---|---|
+| Dec 16, 2026 | Confirm 120 demonstrations, run a plain pilot and diagnose box choice | R1 stopped after 11 failures. Of 42 objects, 40 entered boxes but only 26 matched. |
+| Dec 16–17 | Evaluate the RGB-assisted R2 policy on five settings | Check episode IDs, placements and status against the team logger. Record failures and timeouts. |
+| Dec 17 | Replicate the three-shape SmolVLA control using all 120 demos | Train for 30k steps, save every 10k. Start after R2 releases GPU 0. Allow about five hours for training plus queue time. |
+| Dec 17–18 | Diagnose the plain policy | Check the 30k model at horizon 50 first. Compare 25 and 10 on paired development scenes with the same weights. Separate wrong boxes, missed grasps and drops. |
+| Dec 18–19 | Evaluate the selected approach and compare geometry | Lock the configuration before testing. Compare with the team's all-bridge run only when data assignments, model inputs, timing and inference settings agree. Flag differences in the report. |
+| Dec 19–20 | Recheck generalization and archive evidence | Use a new seed as a secondary robustness check, separate from seed 42. Record model revision, environment, per-setting intervals and failure cases. |
+
+These are estimates. A single shared GPU runs one job at a time. At the
+observed speed a 50-episode setting takes about 1.6 hours with successful
+placements and up to roughly four hours with timeouts. The control is a
+local retraining because the published checkpoint was inaccessible on the
+experiment host. The team's original measurements remain the reference.
+
+## Evidence at the first checkpoint
+
+| Setting | Team SmolVLA 30k | R1 plain 15k | R2 hybrid 15k |
+|---|---:|---:|---:|
+| in_distribution | 18/50 | 3/14 stopped | 50/50 |
+| ood_color | 8/50 | — | 50/50 |
+| same_color_2 | 2/50 | — | Running |
+| same_color_1 | 0/50 | — | Pending |
+| unmatched_1 | 1/50 | — | Pending |
+
+Sources are the [team results](model_evaluation.md) and the
+[per-episode pilot outcomes](smolvla_pilot.csv). Completed R2 settings
+each have a Wilson 95% interval of 92.9%–100% at 50/50. The ID pilot
+ended early and should not be treated as a full 50-episode estimate.
+The simulator logged discarded frames. Episode IDs and outcomes were
+cross-checked with the team log for all rows in the CSV.
+
+The four proposal settings must each reach 40/50. Do not average settings
+to qualify. A development run stops after 11 ID failures. Report unmatched_1
+separately at the full 60-second limit. R2 always picks a nearest box and
+has no explicit abstention action. It cannot establish learned matching by
+SmolVLA. See the [audit](smolvla_audit.md) before interpreting its scores.
+
+All 250 scene plans match main_b0e4114_ko at 859c95d. The pilots ran on
+b0e4114 with the original 120-episode dataset at revision
+4bb6eb152fbba9d6bb0fcf6944e8bea62f5853bb, 108 demos used for training.
+The plain pilot uses 9 joint inputs. The hybrid uses 17 state inputs.
+Both execute overlapping 50-step chunks refreshed every 10 steps.
+Neither pilot is the team's 30k control.
+
+## Running the experiments
+
+Use the course environments described in the repository, an adapted
+9-state, 8-action SmolVLA base at BASE_MODEL, and the dataset under
+datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01.
+Set COURSE_ROOT to the course checkout. Run from this repository's root.
+The launch scripts expect the shared lock directory ~/pai_jobs to exist.
+They refuse a busy GPU by default. GPU0_RESIDENT_PID may identify the
+known root-owned resident on the shared host.
+
+```bash
+bash scripts/train_smolvla_aligned.sh
+STRIDE=0 bash scripts/run_matching.sh outputs/train/smolvla_aligned/checkpoints/030000/pretrained_model outputs/control
+```
+
+The development runner uses one environment and the ID stop rule. For
+the full reference evaluation use [the team instructions](evaluation.md).
+To reproduce the exploratory variants in separate, fresh output directories:
+
+```bash
+bash scripts/train_round1.sh
+bash scripts/run_matching.sh outputs/train/smolvla_r1/checkpoints/015000/pretrained_model outputs/r1_eval
+FRONT_FEATURES=1 bash scripts/train_round1.sh
+FRONT_FEATURES=1 bash scripts/run_matching.sh outputs/train/smolvla_r2/checkpoints/015000/pretrained_model outputs/r2_eval
+```
+
+The corrected dataset builder changes normalization relative to the
+historical R2 run. Use a fresh dataset folder and report the revision.
