@@ -89,6 +89,19 @@ historical R2 run. Use a fresh dataset folder and report the revision.
 
 ## Follow-up experiments
 
+The [spacing report](spacing_report.md) uses the team verifier on all
+250 logged episodes. All five settings passed the scene checks. The
+first four scored 49/50 each. Unmatched_1 scored 0/50. Logs under
+results_spacing are sorted by episode with the checkpoint path made
+relative. The team logger records the course arguments after the wrapper
+has consumed its own flags. The run used FRONT_FEATURES=1, SPACE_RELEASES=1,
+MATCHING_ENVS=10, STRIDE=10 and no neural matcher. The historical R2
+model.safetensors SHA-256 was
+`e25f3f3b71fc39e59bb977994e89d19b7ce9fd29843488bcea7e3f7e28f8cf0e`.
+Use `python scripts/eval_report.py docs/results_spacing/*.jsonl` to check
+the published logs in the general shell. The spec checks scene compliance,
+not whether a hybrid policy is permitted as a plain-model submission.
+
 Keep the 15k hybrid weights fixed. Compare release spacing separately
 from learned box selection. Both follow-ups use 10 environments per
 batch. Batch size can change stochastic action samples. Compare the same

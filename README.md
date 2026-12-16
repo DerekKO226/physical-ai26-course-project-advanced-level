@@ -11,6 +11,37 @@ the [three-shape control](docs/smolvla_control.md) and a separate
 [hybrid matching experiment](docs/smolvla_audit.md). The hybrid's RGB
 algorithm selects the destination. Its scores measure the complete system.
 
+## SmolVLA with RGB matching and release spacing
+
+On seed 42 the combined system cleared the 40/50 threshold in each of
+the four proposal settings. It failed the additional no-match diagnostic.
+See the [team verifier report](docs/spacing_report.md) and
+[episode logs](docs/results_spacing/).
+
+| Test | RGB pilot | RGB + spaced releases |
+|---|---:|---:|
+| in_distribution | 50/50 | 49/50 |
+| ood_color | 50/50 | 49/50 |
+| same_color_2 | 50/50 | 49/50 |
+| same_color_1 | 30/50 | 49/50 |
+| unmatched_1 (diagnostic) | 0/50 | 0/50 |
+
+The RGB frontend always chooses a box. A block without a matching box
+should stay on the table, so this is a systematic limitation. For matching
+scenes the spacing correction moves later releases along the box's long
+axis when estimated destinations repeat. This uses an explicit kinematic
+action correction in addition to SmolVLA. The four failures were two
+triangle grasp failures and two cylinder placement errors. The fixed
+benchmark informed the design. It is not an independent blind test.
+The pilot ran one environment for the four main settings and the new
+run used ten, so the change does not isolate a causal effect.
+
+Run details are in the [research schedule](docs/smolvla_schedule.md).
+The original 120 demonstrations cover all 60 ordered assignments twice.
+There are six possible box orders per assignment and 106 of 360 joint
+layouts appeared. The four proposal settings always offer a match.
+Repeated colors share a destination and unused boxes are distractors.
+
 > [!NOTE]
 > **Known limitation: box colors.** The 60 color cases fix only the colors of the blocks. The boxes always have the
 > three block colors, in a random order that nothing balances, so the training data has no distractor box. The tests
