@@ -20,7 +20,7 @@ from isaaclab.managers import ManagerTermBase
 from isaaclab.managers import TerminationTermCfg as DoneTerm
 from isaaclab.utils import configclass
 
-from color_matching.evaluation import SEED, eval_plan
+from color_matching.evaluation import SEED, eval_plan, train_dataset
 from color_matching.layout import BLOCKS, BOXES, block_heights
 from color_matching.utils.scene_colors import apply_plan
 from simulator.utils.domain_randomization import _rollout_episode_id
@@ -88,6 +88,9 @@ class log_outcomes(ManagerTermBase):
         if rounds is None and "--eval_rounds" in sys.argv[:-1]:
             rounds = sys.argv[sys.argv.index("--eval_rounds") + 1]
         self._scored = int(rounds) if rounds and int(rounds) > 0 else None
+        checkpoint = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--policy_checkpoint_path=")), None)
+        if checkpoint is None and "--policy_checkpoint_path" in sys.argv[:-1]:
+            checkpoint = sys.argv[sys.argv.index("--policy_checkpoint_path") + 1]
         self.path = Path("outputs") / "eval" / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._file = self.path.open("w", buffering=1)
@@ -98,6 +101,7 @@ class log_outcomes(ManagerTermBase):
             "eval_file": eval_file,
             "setting": env.cfg.setting,
             "shapes": env.cfg.shapes,
+            "train_dataset": train_dataset(checkpoint),  # None without a checkpoint (e.g. the state machine check)
             "seed": SEED if env.cfg.seed is None else env.cfg.seed,
             "argv": sys.argv,
             "episode_length_s": env.cfg.episode_length_s,

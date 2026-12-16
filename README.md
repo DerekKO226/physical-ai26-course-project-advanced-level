@@ -102,7 +102,7 @@ verification store. Only what this task adds is here. The USD files are our own;
 | `packages/data_verification/src/color_verification/evaluation/` | Spec check (ontology, SHACL) and metrics of the evaluation logs |
 | `specs/toy_blocks_color_matching/` | Coverage requirements of the three axes |
 | `eval/` | Eval files of the six tests for `rollout.py`, an all-bridge copy of each, and `evaluation.ttl`, the tests as a spec |
-| `scripts/` | `preview_colors.py`, `datagen/generate.py`, `teleop.py`, `store.py`, `eval_report.py` |
+| `scripts/` | `preview_colors.py`, `datagen/generate.py`, `teleop.py`, `store.py`, `run_eval.sh` (the six tests of one checkpoint), `eval_report.py` |
 | `datasets/`, `stores/`, `outputs/` | Written at run time, not in git |
 
 ## Setup
