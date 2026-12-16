@@ -66,8 +66,11 @@ bash scripts/train_smolvla_aligned.sh
 STRIDE=0 bash scripts/run_matching.sh outputs/train/smolvla_aligned/checkpoints/030000/pretrained_model outputs/control
 ```
 
-The development runner uses one environment and the ID stop rule. For
-the full reference evaluation use [the team instructions](evaluation.md).
+With STRIDE=0 and no frontend the launcher calls course rollout.py
+directly with 10 environments and completes all 50 ID trials before
+checking the gate. The course checkout on the experiment host is 60e3e6e;
+the team reported af0789e. The hybrid runner uses one environment and
+stops after 11 ID failures. See [the team instructions](evaluation.md).
 To reproduce the exploratory variants in separate, fresh output directories:
 
 ```bash

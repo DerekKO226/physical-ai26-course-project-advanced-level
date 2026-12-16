@@ -19,6 +19,32 @@ for setting in id ood two one unmatched_1; do
     [[ "$apps" = "${GPU0_RESIDENT_PID:-}" && $(ps -o user= -p "$apps"|xargs) = root ]] || exit 75
   fi
   test ! -e "$out/$setting.jsonl"
+  if [[ ${STRIDE:-10} == 0 && ${FRONT_FEATURES:-0} == 0 ]]; then
+    case "$setting" in
+      id) task=in_distribution ;;
+      ood) task=ood_color ;;
+      two) task=same_color_2 ;;
+      one) task=same_color_1 ;;
+      unmatched_1) task=unmatched_1 ;;
+    esac
+    test ! -e "$out/$setting.log"
+    echo "$(date -Is) course rollout $task"
+    timeout 12h python "$COURSE_ROOT/scripts/rollout.py" \
+      --task "eval/color_matching_${task}_eval.py" --policy_type lerobot-smolvla \
+      --policy_checkpoint_path "$ckpt" --device cuda --enable_cameras --headless \
+      --seed 42 --eval_rounds 50 --num_envs 10 >"$out/$setting.log" 2>&1
+    python - "$out/$setting.log" "$setting" <<'PY'
+import re, sys
+from pathlib import Path
+matches = re.findall(r"Final success rate: .*?\[(\d+)/50\]", Path(sys.argv[1]).read_text(errors="replace"))
+if len(matches) != 1:
+    raise RuntimeError("Expected exactly one complete 50-episode course result")
+print(sys.argv[2], matches[0], "/50")
+if sys.argv[2] == "id" and int(matches[0]) < 40:
+    sys.exit(42)
+PY
+    continue
+  fi
   echo "$(date -Is) start $setting"
   timeout 12h python scripts/evaluate_matching.py "${extra[@]}" --setting "$setting" --output "$out/$setting.jsonl" \
     --policy_type=lerobot-smolvla --policy_checkpoint_path="$ckpt" --device=cuda:0 --headless \
