@@ -5,13 +5,16 @@
 
 Runs in the general shell (source scripts/gen_env.sh); no simulator. A grasp is a frame where the gripper action
 (action[7]) goes from open (> 0) to closed (<= 0); the three grasps of an episode are the blocks in pick order. At each
-grasp the policy predicts one action chunk from the recorded observation. Its first ``--horizon`` values of
+grasp, and ``--offsets`` frames after it, the policy predicts one action chunk from the recorded observation. In the
+recorded data the arm lifts the block for about 100 frames before it turns, so a chunk predicted at the grasp itself
+may not show the box yet. The first ``--horizon`` values of
 panda_joint1 (action[0], the base turn) are matched with the mean joint1 path of the training data toward each of the
 three boxes, for that block; the nearest path is the box the policy chose. The box of the block's color comes from
 ``object_color.*``.
 
 The same match applied to the training data's own paths (each left out of its mean) checks the method: it must find
-the right box for nearly all of them. Prints the accuracy per block and per box position; writes every grasp to
+the right box for nearly all of them at a given offset, or that offset says nothing. Prints the accuracy per
+block and per box position for every offset; writes every grasp to
 outputs/offline/<checkpoint>.json.
 """
 
@@ -136,6 +139,8 @@ def main():
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--dataset", type=Path, required=True)
     parser.add_argument("--horizon", type=int, help="joint1 values compared (default: the checkpoint's chunk size)")
+    parser.add_argument("--offsets", type=int, nargs="+", default=[0, 50, 100, 150],
+                        help="frames after the grasp at which the policy predicts (default: 0 50 100 150)")
     parser.add_argument("--episodes", type=int, help="use only the first N episodes")
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -151,31 +156,33 @@ def main():
     found = grasps(frames)
     policy, pre, post = load_policy(args.checkpoint, args.device)
     horizon = args.horizon or policy.config.chunk_size
-    reference = joint1_paths(frames, found, horizon)
     dataset = LeRobotDataset(args.dataset.name, root=args.dataset)
-    predicted = predict(policy, pre, post, dataset, found, args.batch)[:, :horizon]
 
-    recorded_choice = nearest_box(reference, found, reference, leave_out=True)
-    policy_choice = nearest_box(predicted, found, reference, leave_out=False)
     lines = [f"# Offline box choice: {args.checkpoint.name}, {len(found)} grasps, horizon {horizon}", ""]
-    for title, chosen in (("Recorded paths (check of the method)", recorded_choice), ("Policy", policy_choice)):
-        lines += [f"## {title}", "", "| Block | Right box |", "|---|---|"]
-        lines += table(found, chosen, lambda g: g["block"])
-        lines += ["", "| Box of its color | Right box |", "|---|---|"]
-        lines += table(found, chosen, lambda g: POSITIONS[g["target"]])
-        lines += [f"| all | {100 * np.mean([c == g['target'] for g, c in zip(found, chosen)]):.1f}% |", ""]
-    end_error = np.degrees(np.abs(predicted[:, -1] - reference[:, -1]))
-    lines.append(f"joint1 at the end of the horizon, |policy - recorded|: median {np.median(end_error):.1f} deg")
+    records = []
+    for offset in args.offsets:
+        at = [{**g, "index": g["index"] + offset, "frame": g["frame"] + offset} for g in found]
+        reference = joint1_paths(frames, at, horizon)
+        predicted = predict(policy, pre, post, dataset, at, args.batch)[:, :horizon]
+        recorded_choice = nearest_box(reference, at, reference, leave_out=True)
+        policy_choice = nearest_box(predicted, at, reference, leave_out=False)
+        end_error = np.degrees(np.abs(predicted[:, -1] - reference[:, -1]))
+        lines += [f"## {offset} frames after the grasp", ""]
+        lines += ["| | Recorded paths (check of the method) | Policy |", "|---|---|---|"]
+        for key in (lambda g: g["block"], lambda g: POSITIONS[g["target"]], lambda g: "all"):
+            recorded, chosen = table(at, recorded_choice, key), table(at, policy_choice, key)
+            lines += [f"{r}{c.split('|')[2]}|" for r, c in zip(recorded, chosen)]
+        lines += ["", f"joint1 at the end of the horizon, |policy - recorded|: median {np.median(end_error):.1f} deg", ""]
+        records += [
+            {**g, "offset": offset, "recorded_choice": r, "policy_choice": c, "end_error_deg": float(e)}
+            for g, r, c, e in zip(at, recorded_choice, policy_choice, end_error)
+        ]
     print("\n".join(lines))
 
     out = Path("outputs") / "offline" / f"{args.checkpoint.name}-h{horizon}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    records = [
-        {**g, "recorded_choice": r, "policy_choice": p, "end_error_deg": float(e)}
-        for g, r, p, e in zip(found, recorded_choice, policy_choice, end_error)
-    ]
     out.write_text(json.dumps({"checkpoint": str(args.checkpoint), "horizon": horizon, "grasps": records}, indent=1))
-    (out.with_suffix(".md")).write_text("\n".join(lines) + "\n")
+    out.with_suffix(".md").write_text("\n".join(lines) + "\n")
     print(f"wrote {out}")
 
 
