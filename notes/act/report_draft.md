@@ -78,6 +78,7 @@ Figure [TBD]: dataset visualizer screenshot.
 
 | Proposal | What we did | Reason |
 |---|---|---|
+| 90% training / 10% validation split | all 180 episodes for training | policies are judged by rollouts in separate test scenes |
 | 10% keyboard teleoperation | none | the script succeeded in every diagnostic episode |
 | two collection rounds (120 + 60), compared | all 180 episodes in one round, no comparison | time; coverage was complete after one round |
 | blocks 50-65 cm from the robot base | 56-66 cm | closer blocks made the hand hit the box rim |
@@ -250,7 +251,7 @@ On same1, v1 failed in all 50 episodes, again with every scene read correctly (6
 
 **Effect of the counterfactual targets.** v2 solved both same-color tests completely: 50/50 on same2 and 50/50 on same1, with all 300 blocks in the right box. On the same scenes v1 had solved 1 and 0 (exact McNemar, 49 to 0 and 50 to 0 discordant episodes, p < 0.001). Seen stayed at 50/50 and novel changed by one episode (49 to 48). Successful episodes took as long as before (35.2 s). An earlier check on development scenes (seed 7) gave 12/12 and 12/12. No demonstration shows two blocks in one box: in all 180 episodes the three targets are different. v2 did receive shared targets in training, but only as changed target values and exchanged action labels; it never saw an image of a same-color scene or of a second block being placed into an occupied box. Two reservations: v2 was designed after seeing v1 fail on these same-color scenes, and its training was also 40k steps longer ([TBD: v1x]). <!-- EL 12.27 -->
 
-**Use of the verification tools on the custom task.** We added a Color Assignment axis to the ontology, SHACL shapes and queries: palette membership, box colors that contain every block color, minimum episodes per object color, per color set and per assignment, and zero episodes for held-out sets. `compare` groups rollouts by whether their colors are covered by the dataset. [TBD: comparison with the rollouts.] What the axis can and cannot tell: on the basic level, all coverage requirements were met and ACT still chose boxes near chance. Coverage was necessary, but the failure was in the model, and only rollouts with separate matching and placement metrics showed it.
+**Use of the verification tools on the custom task.** We added a Color Assignment axis to the ontology, SHACL shapes and queries: palette membership, box colors that contain every block color, minimum episodes per object color, per color set and per assignment, and zero episodes for held-out sets. `compare` groups rollouts by whether their colors are covered by the dataset. For `act_cm_match_v2`, positions and light of all 200 test scenes lie inside the covered ranges. Colors are covered only in seen (50/50 scenes) and in none of the 150 scenes of novel, same2 and same1, by design. v2 succeeded in 50/50 covered and 148/150 uncovered scenes. What the axis can and cannot tell: on the basic level, all coverage requirements were met and ACT still chose boxes near chance. Coverage was necessary, but the failure was in the model, and only rollouts with separate matching and placement metrics showed it.
 
 ## 5. Discussion
 

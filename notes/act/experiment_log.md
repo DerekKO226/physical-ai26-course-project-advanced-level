@@ -1673,3 +1673,11 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
   - 限制：v2 是看過 v1 的 seed 42 same2 後才設計 (不是盲測)；多練 40k 步的影響等 v1x；一個訓練 seed
 - 逐集紀錄放進 repo：`raw/advanced/rollouts/` (outputs/ 不進 git，組員看不到)
 - 對照 `act_cm_plain_v1` 17:52:13 開始訓練，估 12-18 00:15-00:30 訓練完
+- **覆蓋比較** (`store.py compare`，v2 四項 x 三軸，`outputs/compare_cm_match2.log`)：位置和光照四項都 50/50 集在資料集覆蓋內；顏色只有 seen 50/50 覆蓋，novel / same2 / same1 都是 0/50 (調色盤外的顏色或重複顏色，是刻意設計的)。成功：覆蓋內 50/50，覆蓋外 148/150。所以四項的差別只在顏色條件
+
+### 12.28 組上的 advanced repo，和我們的設定不同 (12-17 18:15)
+
+- 使用者：之後 push 到 https://github.com/DerekKO226/physical-ai26-course-project-advanced-level ，分支 `ACT_Eric` (remote 名 `advanced`，`git push advanced act:ACT_Eric`)。18:15 第一次推上去
+- 組員在那裡有自己的環境 (同一個 Task ID，不同實作)、資料集 `taica-physical-ai-2026fw/toy-blocks-color-matching-01` (120 集，每集 1615 幀) 和六項測試 (proposal 四項 + `unmatched_1` / `unmatched_3`)，seed 42 各 50 集。所以「同色、新顏色」的場景、RGB、相機、箱子位置 (x 0.35、y ±0.17) 都和我們的不同，**成績不能直接比**
+- 組員的成績 (`docs/model_evaluation.md`，in / ood / same2 / same1 / unmatched1 / unmatched3)：一般 ACT 46 / 34 / 2 / 0 / 0 / 0%；SmolVLA 36 / 16 / 4 / 0 / 2 / 2%。`smolVLA_advance` 分支：SmolVLA + RGB 選箱 + 放置位置修正 49 / 49 / 49 / 49 (各 50 集)，unmatched_1 0/50
+- 組員的示範沒有每種形狀的固定放置位置；SmolVLA 加 RGB 選箱、還沒修正放置位置時 same1 是 30/50，我們的方法搬過去可能遇到同樣的問題 (未驗證)
