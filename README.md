@@ -16,7 +16,7 @@ algorithm selects the destination. Its scores measure the complete system.
 ## SmolVLA with RGB matching and release spacing
 
 On seed 42 the combined system cleared the 40/50 threshold in each of
-the four proposal settings. It failed the additional no-match diagnostic.
+the four proposal settings. It failed both additional no-match diagnostics.
 See the [team verifier report](docs/spacing_report.md) and
 [episode logs](docs/results_spacing/).
 
@@ -27,6 +27,7 @@ See the [team verifier report](docs/spacing_report.md) and
 | same_color_2 | 50/50 | 49/50 |
 | same_color_1 | 30/50 | 49/50 |
 | unmatched_1 (diagnostic) | 0/50 | 0/50 |
+| unmatched_3 (4882f4c) | untested | 0/50 |
 
 The RGB frontend always chooses a box. A block without a matching box
 should stay on the table, so this is a systematic limitation. For matching
@@ -99,7 +100,7 @@ SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has 
 | `same_color_2` | 2.0% [0.4, 10.5] | 4.0% [1.1, 13.5] |
 | `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
 | `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
-| `unmatched_3` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+| `unmatched_3` (legacy two-color setup) | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
 
 ### Next experiments
 Why do the policies choose the wrong box even in `in_distribution`? [docs/improvement_plan.md](docs/improvement_plan.md)

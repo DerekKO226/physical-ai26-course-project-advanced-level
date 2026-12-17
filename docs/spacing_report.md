@@ -7,6 +7,7 @@
 | same_color_2 | 50 | 98.0% [89.5, 99.6] | +0.0 pt | 100.0% (150/150) | 100.0% (150/150) | - | 25.8 | yes |
 | same_color_1 | 50 | 98.0% [89.5, 99.6] | +0.0 pt | 100.0% (150/150) | 100.0% (150/150) | - | 25.9 | yes |
 | unmatched_1 | 50 | 0.0% [0.0, 7.1] | +98.0 pt | 66.4% (99/149) | 99.0% (99/100) | 0.0% (0/50) | - | yes |
+| unmatched_3 | 50 | 0.0% [0.0, 7.1] | +98.0 pt | 0.0% (0/147) | - | 2.0% (3/150) | - | yes |
 
 Failed episodes by cause:
 
@@ -17,6 +18,7 @@ Failed episodes by cause:
 | same_color_2 | 0 | 1 | 0 | 0 | 0 |
 | same_color_1 | 0 | 1 | 0 | 0 | 0 |
 | unmatched_1 | 50 | 0 | 0 | 0 | 0 |
+| unmatched_3 | 50 | 0 | 0 | 0 | 0 |
 
 Color matching per block color (chance with three boxes: 33%):
 
@@ -47,3 +49,8 @@ Color matching per block color (chance with three boxes: 33%):
 | unmatched_1 | purple | 66.7% (20/30) |
 | unmatched_1 | red | 62.1% (18/29) |
 | unmatched_1 | yellow | 66.7% (20/30) |
+| unmatched_3 | blue | 0.0% (0/30) |
+| unmatched_3 | green | 0.0% (0/29) |
+| unmatched_3 | purple | 0.0% (0/30) |
+| unmatched_3 | red | 0.0% (0/28) |
+| unmatched_3 | yellow | 0.0% (0/30) |
