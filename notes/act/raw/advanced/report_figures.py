@@ -102,7 +102,7 @@ def wilson(k, n, z=1.96):
 
 def fig_results():
     tests = (("seen", "seen\n3 training colors"), ("novel", "novel\n3 new colors"),
-             ("same2", "same2\n2 blocks share a color"), ("same1", "same1\nall 3 blocks one color"))
+             ("same2", "same2\n2 blocks share a color"), ("same1", "same1\nall blocks one color"))
     got = {}
     for job, (_, _, tag, _, _) in MODELS.items():
         for t, _ in tests:
