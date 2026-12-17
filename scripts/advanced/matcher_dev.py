@@ -22,8 +22,8 @@ import numpy as np
 import torch
 
 HERE = Path(__file__).resolve().parent
-CASES = ("seen", "novel", "same2", "same1")
-DEV = HERE.parents[1] / "outputs" / "cm_dev"
+CASES = ("seen", "novel", "same2", "same1", "unmatched1", "unmatched3")
+DEV = Path("outputs/cm_dev")  # run from the repo root that has the images
 
 
 def _load(name: str):
@@ -39,6 +39,8 @@ cm = _load("color_matcher")
 def dev_sets():
     out = {}
     for c in CASES:
+        if not (DEV / f"{c}.npz").exists():
+            continue
         d = np.load(DEV / f"{c}.npz")
         x = torch.from_numpy(d["front"]).permute(0, 3, 1, 2).float() / 255
         out[c] = (cm.ColorMatcher.downsample(x), torch.from_numpy(d["target"]).long(), d["blocks"], d["bins"])
@@ -51,12 +53,14 @@ def report(model, sets, device, verbose=False) -> str:
     parts = []
     for c, (x, t, blocks, bins) in sets.items():
         logits = torch.cat([model(b.to(device)).cpu() for b in x.split(20)])
-        ok = logits.argmax(-1) == t
+        choice = logits.argmax(-1)
+        choice[choice == 3] = -1  # "no box", as in the recorded targets
+        ok = choice == t
         conf = logits.softmax(-1).max(-1).values
         parts.append(f"{c} {int(ok.all(1).sum())}/{len(ok)} (blocks {ok.float().mean():.3f}, conf {conf.mean():.2f})")
         if verbose:
             for i, j in (~ok).nonzero().tolist():
-                parts.append(f"    {c} scene {i} {cm.BLOCKS[j]} {blocks[i, j]}: chose {bins[i, logits[i, j].argmax()]},"
+                parts.append(f"    {c} scene {i} {cm.BLOCKS[j]} {blocks[i, j]}: chose {bins[i, choice[i, j]] if choice[i, j] >= 0 else 'no box'},"
                              f" boxes {'/'.join(bins[i])}, conf {conf[i, j]:.2f}")
     model.train()
     return ("\n" if verbose else " | ").join(parts)
@@ -132,8 +136,7 @@ def main():
     args = ap.parse_args()
     if args.cmd == "fit":
         return fit(args)
-    model = cm.BlockMatcher()
-    model.load_state_dict(load_state(args.ckpt))
+    model = cm.matcher_from_state(load_state(args.ckpt))
     print(report(model, dev_sets(), "cpu", verbose=True))
 
 

@@ -82,6 +82,7 @@ TASK_REGISTRY = {
     "HCIS-ToyBlocksCollection-SingleArm-v0": (ToyBlocksCollectionStateMachine, "keyboard"),
     "HCIS-CutleryArrangement-SingleArm-v0": (CutleryArrangementStateMachine, "keyboard"),
     "HCIS-ToyBlocksColorMatching-SingleArm-v0": (ToyBlocksColorMatchingStateMachine, "keyboard"),
+    "HCIS-ToyBlocksColorMatching-Skip-SingleArm-v0": (ToyBlocksColorMatchingStateMachine, "keyboard"),
     "HCIS-ToyBlocksColorSorting-SingleArm-v0": (ToyBlocksColorSortingStateMachine, "keyboard"),
     "HCIS-ToyBlocksColorSorting-Paired-SingleArm-v0": (ToyBlocksColorSortingStateMachine, "keyboard"),
 }

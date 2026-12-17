@@ -940,9 +940,10 @@ class MatcherTarget:
         self.reset()
 
     def reset(self, first_episode: int = 0) -> None:
-        self.sum = torch.zeros(self.num_envs, 3, 3, device=self.device)
+        choices = 4 if hasattr(self.model, "no_box_sim") else 3  # the bins, and "no bin has this color"
+        self.sum = torch.zeros(self.num_envs, 3, choices, device=self.device)
         self.n = 0
-        self.latest = torch.zeros(self.num_envs, 3, 3, device=self.device)
+        self.latest = torch.zeros(self.num_envs, 3, choices, device=self.device)
         self.step_log = [[] for _ in range(self.num_envs)]  # per step: permutation index, or [bin of each block]
         self.steps = 0
 
@@ -982,13 +983,13 @@ class MatcherTarget:
             chosen = list(SORTING_PERMS[int(self.cm.ColorMatcher.perm_scores(lo).argmax(-1))])
             probs = self.cm.ColorMatcher.soft_target(lo).view(3, 3)
         out = {
-            "matcher_target_bin": {b: self.bins[k] for b, k in zip(self.blocks, chosen)},
+            "matcher_target_bin": {b: self.bins[k] if k < 3 else None for b, k in zip(self.blocks, chosen)},
             "matcher_probs": [[round(v, 4) for v in row] for row in probs.tolist()],
             "matcher_logits": [[round(v, 3) for v in row] for row in lo[0].tolist()],
             "matcher_steps": self.step_log[e],
         }
         if true_target is not None:
-            out["matcher_target_right"] = [int(c == t) for c, t in zip(chosen, true_target)]
+            out["matcher_target_right"] = [int((c if c < 3 else -1) == t) for c, t in zip(chosen, true_target)]
         return out
 
 
@@ -1108,7 +1109,7 @@ class EpisodeProgress:
                 p = self.box_params
                 placed = self.sorting.block_bins(self.env, p["x_range"], p["y_range"], p["z_range"])
                 self.placed = torch.where(tracked[:, None], placed, self.placed)
-                now = placed == self.target
+                now = self.sorting.blocks_in_bins(self.env, p["x_range"], p["y_range"], p["z_range"])
             else:
                 now = self._objects_in_box()
             self.in_box = torch.where(tracked[:, None], now, self.in_box)
@@ -1140,7 +1141,9 @@ class EpisodeProgress:
             # A succeeded episode's last block enters its bin on the final (untracked) step.
             placed = self.target[e].tolist() if succeeded else self.placed[e].tolist()
             out["placed_in"] = {name: (bins[k] if k >= 0 else None) for name, k in zip(self.object_names, placed)}
-            out["target_bin"] = {name: bins[k] for name, k in zip(self.object_names, self.target[e].tolist())}
+            out["target_bin"] = {  # None: no bin has its color, it belongs on the table
+                name: (bins[k] if k >= 0 else None) for name, k in zip(self.object_names, self.target[e].tolist())
+            }
             out["block_colors"] = self.block_colors[e]
             out["bin_colors"] = self.bin_colors[e]
         return out

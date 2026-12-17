@@ -65,3 +65,29 @@ def test_default_reading_stays_one_block_per_bin(cm, tmp_path):
     rec = target.record(0, [1, 1, 0])
     assert len(set(rec["matcher_target_bin"].values())) == 3 and sum(rec["matcher_target_right"]) == 2
     assert rec["matcher_logits"] == SAME[0].tolist()
+
+
+def test_no_box_choice(cm, tmp_path):
+    m = cm.BlockMatcher(no_box=True)
+    img = torch.rand(2, 3, 480, 640)
+    logits = m(img)
+    assert logits.shape == (2, 3, 4) and torch.equal(logits[..., 3], logits[0, 0, 3].expand(2, 3))
+    old = cm.BlockMatcher()
+    missing = m.load_state_dict(old.state_dict(), strict=False)
+    assert missing.missing_keys == ["no_box_sim"] and not missing.unexpected_keys
+    assert torch.allclose(m(img)[..., :3], old(img), atol=1e-5)  # the boxes keep their logits
+    assert hasattr(cm.matcher_from_state(m.state_dict()), "no_box_sim")
+    assert not hasattr(cm.matcher_from_state(old.state_dict()), "no_box_sim")
+    cm.block_loss(m(img), torch.tensor([[0, 3, 1], [3, 3, 3]])).backward()
+    assert m.no_box_sim.grad is not None
+
+    target = _matcher_target(cm, tmp_path, soft=True)
+    target.model, target.per_block = m, True
+    target.reset()
+    m.forward = lambda x: torch.tensor([[[0.0, 20, 0, 5], [0.0, 1, 0, 20], [20.0, 0, 0, 5]]])
+    for _ in range(5):
+        out = target(OBS)
+    assert torch.allclose(out.view(3, 3), torch.tensor([[0.0, 1, 0], [0, 0, 0], [1, 0, 0]]), atol=1e-4)
+    rec = target.record(0, [1, -1, 0])
+    assert rec["matcher_target_right"] == [1, 1, 1] and rec["matcher_target_bin"]["cylinder"] is None
+    assert target.record(0, [1, 2, 0])["matcher_target_right"] == [1, 0, 1]
