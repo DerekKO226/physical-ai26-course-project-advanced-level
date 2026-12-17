@@ -88,6 +88,9 @@ class TemporalPolicy(course.LeRobotSyncPolicy):
                 obs = dict(obs)
                 obs["joint_pos"] = obs["joint_pos"].clone()
                 obs["joint_pos"][:, :7] -= self.previous_shift.to(obs["joint_pos"])
+            obs = dict(obs)
+            for key in (*self.camera_keys, "joint_pos"):
+                obs[key] = obs[key].cpu()
             batch = self._collate_observations([
                 self._prepare_observation(self._build_raw_observation(obs, j))
                 for j in range(args.num_envs)

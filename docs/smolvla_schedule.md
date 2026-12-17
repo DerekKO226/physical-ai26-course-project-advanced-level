@@ -148,3 +148,14 @@ export REJECT_THRESHOLD=$(python -c 'import json; print(json.load(open("outputs/
 FRONT_FEATURES=1 SPACE_RELEASES=1 MATCHING_ENVS=10 bash scripts/run_matching.sh "$R2_MODEL" outputs/reject_eval
 unset REJECT_THRESHOLD
 ```
+
+### Staged rollout on one shared GPU
+
+The queued neural run also sets SPACE_RELEASES=1 so its comparison with
+the 98% run changes the scorer while retaining placement correction.
+Use EVAL_STAGE=colors for ID and OOD, then EVAL_STAGE=remaining for
+the two repeated-color tests and unmatched_1. Between them run the
+separate rejection policy with EVAL_STAGE=absence, followed later by
+EVAL_STAGE=matched for its four matching settings. Reuse the same
+output directory within each policy only. The default all runs every
+setting sequentially. No stage changes the seed or episode count.

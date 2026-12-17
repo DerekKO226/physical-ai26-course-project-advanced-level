@@ -24,7 +24,15 @@ fi
 test -f "$ckpt/model.safetensors"
 exec 9>>"$HOME/pai_jobs/.gpu0_launch.lock"
 flock -w 900 9
-for setting in id ood two one unmatched_1; do
+case "${EVAL_STAGE:-all}" in
+  all) settings=(id ood two one unmatched_1) ;;
+  colors) settings=(id ood) ;;
+  remaining) settings=(two one unmatched_1) ;;
+  absence) settings=(unmatched_1) ;;
+  matched) settings=(id ood two one) ;;
+  *) echo "Invalid EVAL_STAGE" >&2; exit 2 ;;
+esac
+for setting in "${settings[@]}"; do
   test ! -f PAUSE
   apps=$(nvidia-smi -i 0 --query-compute-apps=pid --format=csv,noheader)
   if [[ -n "$apps" ]]; then
