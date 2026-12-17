@@ -12,9 +12,10 @@
 - `notes/act/REPORT_GUIDE.md` (中文總覽：每節用哪張圖、怎麼講、不能怎麼說)、`REPRODUCE_advanced.md` (英文重現指令；Linux 的 sim 部分沒有重跑過)、`figures/` (架構圖、loss、成績、覆蓋、rollout 截圖；由 `raw/advanced/report_figures.py` 產生)，都接進 `report_draft.md`
 - spec §7 的公開連結已齊：Entry 資料集早就在 `Eric-Hong/toyblocks-collection-act-v6` (和本機 `toyblocks_v6_merged` 核對相同)，Entry 模型、Advanced 資料集和 v2 也都公開
 
-**正在跑** (setsid，不要停；`pgrep -af '^/bin/bash /c/pai/adv/chain_cm'` 應有兩條)：
+**正在跑** (setsid，不要停；`pgrep -af '^/bin/bash /c/pai/adv/chain_cm'` 應有三條)：
 1. `chain_cm_v2.sh` (log `/c/pai/adv/chain_cm_v2.log`，完成 = `chain_cm_v2 finished`)：一般 ACT 對照 `act_cm_plain_v1` 訓練，18:49 到 25k / 200k (log `outputs/train_act_cm_plain_v1.log`) → `cm_plain_{seen,novel,same2,same1}_s42` (每項約 35-60 分，失敗多就久)
 2. `chain_cm_v1x.sh` (log `/c/pai/adv/chain_cm_v1x.log`，完成 = `chain_cm_v1x finished`)：等上一條結束 → `act_cm_match_v1x` 40k 步 (約 80 分) → `cm_match1x_{same2,same1}_s42`
+3. `chain_cm_v3.sh` (log `/c/pai/adv/chain_cm_v3.log`，完成 = `chain_cm_v3 finished`)：等上一條結束 → v3「沒有同色箱就留在桌上」的錄製、訓練、測試 (§12.29；使用者 12-17 20:14 同意)。程式在 worktree `../pai-v3` (分支 `act-v3`)，**v1x 練完前不要 merge 回 `act`**；鏈會自己把 Windows clone 拉到 `act-v3`
 - 速度：18:22 起使用者的遊戲共用 GPU，從 8.7 降到約 5.8 步/秒。遊戲很快關掉的話 00:30 左右練完，整晚開著約 03:15。先看 log 重新估，不要照抄；不要動使用者的程式
 
 **接下來**：
