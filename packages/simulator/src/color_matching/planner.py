@@ -17,7 +17,7 @@ from pathlib import Path
 from .layout import BLOCK_RANGE, BLOCK_REFERENCE_XY, BLOCKS, GRID, TRAIN_COLORS, COLORS, BOXES
 
 CASES = list(itertools.permutations(TRAIN_COLORS, len(BLOCKS)))
-EPISODES_PER_CASE = {1: 2, 2: 3}
+EPISODES_PER_CASE = {1: 2, 2: 3, 3: 6}
 """Round -> episodes per case in the dataset when the round is complete (round 2 adds one to round 1)."""
 
 

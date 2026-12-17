@@ -4,7 +4,7 @@ base=$(realpath "${1:?aligned 30k pretrained_model path}")
 (
   source scripts/gen_env.sh
   export CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-  repo=taica-physical-ai-2026fw/toy-blocks-color-matching-01
+  repo=${VISION_REPO:-taica-physical-ai-2026fw/toy-blocks-color-matching-01}
   exec 9>>"$HOME/pai_jobs/.gpu0_launch.lock"
   flock -w 900 9
   apps=$(nvidia-smi -i 0 --query-compute-apps=pid --format=csv,noheader)

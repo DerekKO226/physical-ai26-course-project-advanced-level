@@ -1,7 +1,20 @@
 """Continue SmolVLA on demonstrations with only the last visual block and connector trainable."""
+import os
+from pathlib import Path
+
 from lerobot.scripts import lerobot_train as train
 
 factory = train.make_policy
+processors = train.make_pre_post_processors
+
+
+def fixed_processors(**kwargs):
+    from lerobot.datasets.utils import load_stats
+    stats = load_stats(Path(os.environ["VISION_STATS_ROOT"]))
+    kwargs["dataset_stats"] = stats
+    kwargs["preprocessor_overrides"]["normalizer_processor"]["stats"] = stats
+    kwargs["postprocessor_overrides"]["unnormalizer_processor"]["stats"] = stats
+    return processors(**kwargs)
 
 
 def visual_policy(*args, **kwargs):
@@ -27,5 +40,7 @@ def visual_policy(*args, **kwargs):
 
 
 if __name__ == "__main__":
+    if os.environ.get("VISION_STATS_ROOT"):
+        train.make_pre_post_processors = fixed_processors
     train.make_policy = visual_policy
     train.main()

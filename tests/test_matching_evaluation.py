@@ -36,3 +36,12 @@ def test_coverage_after_resume():
     complete = first + [second.next() for _ in range(60)]
     assert len({(p.block_colors, p.box_colors) for p in complete}) == 180
     assert len({tuple(p.box_colors.index(c) for c in p.block_colors) for p in complete}) == 6
+
+
+def test_full_factorial_after_retry():
+    planner = CollectionPlanner(71, 6)
+    planner.retry(planner.next())
+    plans = [planner.next() for _ in range(360)]
+    assert len({(p.block_colors, p.box_colors) for p in plans}) == 360
+    assert all(sorted(p.block_colors) == sorted(p.box_colors) for p in plans)
+    assert not planner.remaining
