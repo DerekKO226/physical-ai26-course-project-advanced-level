@@ -11,7 +11,7 @@ Three blocks, three boxes of different colors, one fixed instruction: put each b
 |---|---|---|---|---|
 | `act_cm_match_v1`: color matcher + ACT | 50/50 | 49/50 | 1/50 | 0/50 |
 | **`act_cm_match_v2`: v1 + counterfactual targets in training** | **50/50** | **48/50** | **50/50** | **50/50** |
-| `act_cm_plain_v1`: plain ACT (control) | 39/50 | 34/50 | running | running |
+| `act_cm_plain_v1`: plain ACT (control) | 39/50 | 34/50 | 0/50 | running |
 
 - v2 was designed after v1 failed on the same-color test, so its same-color results are not a blind test. A control for its 40k extra training steps (`act_cm_match_v1x`) is queued.
 - Report draft in English (methods, results, failures, limitations; open items are marked `[TBD]`): [notes/act/report_draft.md](notes/act/report_draft.md)
