@@ -76,7 +76,8 @@
 - 不說 ACT 完全沒學到顏色，不說已證明 causal confusion
 
 ### 組員的 advanced repo (不同環境，不能直接比；§12.28)
-- 資料集 `taica-physical-ai-2026fw/toy-blocks-color-matching-01` (120 集)，本機看 `git show adv/<分支>:<檔>` (remote-tracking `adv/*`)
+- 資料集 `taica-physical-ai-2026fw/toy-blocks-color-matching-01` (120 集)，本機看 `git fetch advanced` 後的 `git show advanced/<分支>:<檔>` (`adv/*` 是舊的，不會更新)
+- 12-17 組員的 main 更新到 `4882f4c`：只有 `unmatched_3` 換新版，我們的 v3 已經是同一版 (§12.29)。之後在他們的環境測試，要用這版或更新的 main；他們表上的 `unmatched_3` 是舊版成績，不能引用成新版
 - in / ood / same2 / same1：一般 ACT 46 / 34 / 2 / 0%；SmolVLA 36 / 16 / 4 / 0%；SmolVLA + RGB 選箱 + 放置修正 49 / 49 / 49 / 49 (各 50 集，分支 `smolVLA_advance`)
 
 ### 舊設定 (color sorting，6 色、13 cm 箱) 的結果，報告的基本難度 (jsonl 在 `outputs/rollout/fix/`，50 集)
