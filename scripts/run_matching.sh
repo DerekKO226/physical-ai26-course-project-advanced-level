@@ -2,6 +2,7 @@
 # One isolated GPU 0 session; preflight on ID before spending compute on the three other splits.
 set -eo pipefail
 source scripts/sim_env.sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
 export CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1
 export PYTHONPATH="$PYTHONPATH:$COURSE_ROOT/packages/simulator/src"
 ckpt=$(realpath "${1:?checkpoint/pretrained_model directory}")
