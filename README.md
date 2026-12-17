@@ -3,7 +3,7 @@
 This branch shows what I did for the **ACT** track of our group project. It is for reference only and will not be merged into `main`.
 The original course README is [COURSE_README.md](COURSE_README.md). Last updated 2026-12-10.
 
-## Advanced Level: color matching (status 2026-12-17)
+## Advanced Level: color matching (status 2026-12-18)
 
 Three blocks, three boxes of different colors, one fixed instruction: put each block into the box of its own color. Demonstrations use 5 colors and always 3 different block colors (180 scripted episodes). 50 episodes per test, seed 42, same scenes for every model:
 
@@ -11,7 +11,7 @@ Three blocks, three boxes of different colors, one fixed instruction: put each b
 |---|---|---|---|---|
 | `act_cm_match_v1`: color matcher + ACT | 50/50 | 49/50 | 1/50 | 0/50 |
 | **`act_cm_match_v2`: v1 + counterfactual targets in training** | **50/50** | **48/50** | **50/50** | **50/50** |
-| `act_cm_plain_v1`: plain ACT (control) | running | running | running | running |
+| `act_cm_plain_v1`: plain ACT (control) | 39/50 | running | running | running |
 
 - v2 was designed after v1 failed on the same-color test, so its same-color results are not a blind test. A control for its 40k extra training steps (`act_cm_match_v1x`) is queued.
 - Report draft in English (methods, results, failures, limitations; open items are marked `[TBD]`): [notes/act/report_draft.md](notes/act/report_draft.md)
