@@ -4,36 +4,34 @@
 實驗結果寫進 [experiment_log.md](experiment_log.md) (只增不改，advanced 在 §12)；環境、指令、陷阱在 [runbook.md](runbook.md)。
 時間一律用臺灣時間報給使用者 (WSL 的 `date` 就是臺灣時間)。回覆用繁體中文，不用 em dash。
 
-## 最新 (2026-12-17 18:52，第 26 次對話結束)
+## 最新 (2026-12-17 20:30，第 27 次對話結束)
 
-**狀態**：v2 定案 (seen 50、novel 48、same2 50、same1 50，各 50 集)。兩個對照在背景跑。給組員的報告素材已做好並 push (`802fbae`)。使用者在線上。
+**狀態**：v2 是主模型，已定案 (seen 50、novel 48、same2 50、same1 50，各 50 集)。兩個對照和 v3 都在背景排隊。報告素材已 push (`802fbae`)；之後的 commit 還沒 push。使用者在線上。
 
-**這次做的**：
-- `notes/act/REPORT_GUIDE.md` (中文總覽：每節用哪張圖、怎麼講、不能怎麼說)、`REPRODUCE_advanced.md` (英文重現指令；Linux 的 sim 部分沒有重跑過)、`figures/` (架構圖、loss、成績、覆蓋、rollout 截圖；由 `raw/advanced/report_figures.py` 產生)，都接進 `report_draft.md`
-- spec §7 的公開連結已齊：Entry 資料集早就在 `Eric-Hong/toyblocks-collection-act-v6` (和本機 `toyblocks_v6_merged` 核對相同)，Entry 模型、Advanced 資料集和 v2 也都公開
+**這次做的**：組員提議讓模型學會「沒有同色箱的積木留在原位」(他們的 `unmatched_1` / `unmatched_3`)，使用者 20:14 同意。v3 的程式寫好並排進佇列，設計和檢查在 experiment_log §12.29。**模擬器部分 (場景、錄製、判定) 還沒實際跑過**，單元測試和 CPU 試跑有過。
 
-**正在跑** (setsid，不要停；`pgrep -af '^/bin/bash /c/pai/adv/chain_cm'` 應有三條)：
-1. `chain_cm_v2.sh` (log `/c/pai/adv/chain_cm_v2.log`，完成 = `chain_cm_v2 finished`)：一般 ACT 對照 `act_cm_plain_v1` 訓練，18:49 到 25k / 200k (log `outputs/train_act_cm_plain_v1.log`) → `cm_plain_{seen,novel,same2,same1}_s42` (每項約 35-60 分，失敗多就久)
-2. `chain_cm_v1x.sh` (log `/c/pai/adv/chain_cm_v1x.log`，完成 = `chain_cm_v1x finished`)：等上一條結束 → `act_cm_match_v1x` 40k 步 (約 80 分) → `cm_match1x_{same2,same1}_s42`
-3. `chain_cm_v3.sh` (log `/c/pai/adv/chain_cm_v3.log`，完成 = `chain_cm_v3 finished`)：等上一條結束 → v3「沒有同色箱就留在桌上」的錄製、訓練、測試 (§12.29；使用者 12-17 20:14 同意)。程式在 worktree `../pai-v3` (分支 `act-v3`)，**v1x 練完前不要 merge 回 `act`**；鏈會自己把 Windows clone 拉到 `act-v3`
-- 速度：18:22 起使用者的遊戲共用 GPU，從 8.7 降到約 5.8 步/秒。遊戲很快關掉的話 00:30 左右練完，整晚開著約 03:15。先看 log 重新估，不要照抄；不要動使用者的程式
+**正在跑** (setsid，不要停；`pgrep -af '^/bin/bash /c/pai/adv/chain_cm'` 應有三條；log 都是 `/c/pai/adv/<鏈名>.log`，完成 = `<鏈名> finished`)：
+1. `chain_cm_v2`：一般 ACT `act_cm_plain_v1` 訓練，20:25 到 58k / 200k，約 5.8 步/秒 (使用者的遊戲共用 GPU；log `outputs/train_act_cm_plain_v1.log`)，估 12-18 03:15 練完 → `cm_plain_{seen,novel,same2,same1}_s42`，估 06:00-07:30
+2. `chain_cm_v1x`：`act_cm_match_v1x` 40k 步 → `cm_match1x_{same2,same1}_s42`，估 09:00-11:00
+3. `chain_cm_v3`：開發影像 → 錄 96 集 (`matching_skip_v1`) → 檢查、合併 → `act_cm_match_v3` 40k 步 → seed 7 各 12 集 → `cm_match3_{unmatched1,unmatched3}_s42` (估 13:00-17:00) → 原本四項 (估 15:30-19:30) → v2 的 unmatched 兩項 (再 2 小時，可省略)。檢查沒過或 seed 7 低於 8/12 會自己停
+- 時間是估的，先看 log 重新算
 
 **接下來**：
-1. 重新接上背景監測 (舊 session 的不會通知新的)：等 `train act_cm_plain_v1 exit` (也要抓鏈中斷、log 停住)，再等各個 `end cm_plain_*`
+1. 重新接上監測 (舊 session 的不會通知新的)：背景執行 `notes/act/raw/advanced/watch_cm.sh <三個鏈 log 已看過的行數>` (交接時是 `41 1 1`)。有里程碑、錯誤、鏈中斷或 15 分鐘沒有 log 就結束並印出下一次的行數，再接著跑
 2. `cm_plain_*` 每項測完：`collect_result.sh <名>` → jsonl 從 `outputs/rollout/fix/` 複製到 `notes/act/raw/advanced/rollouts/` → `proposal_metrics.py`、`one_per_box.py`，和 v2 做 `paired_stats.py` (先用 `compare_factors.py` 確認場景相同)
-3. 每次有新結果要改的地方：`report_figures.py` 重跑 (沒跑完的模型會自動略過)、experiment_log §12.28、`report_draft.md` 的 `[TBD]` (§3.2、§4.4 表格和失敗分析、loss 圖說)、`REPORT_GUIDE.md` 的「待補」、README 表格、本檔的結果表
-4. v1x 測完同樣處理，回答「v2 的改善是不是只因為多練 40k 步」
-5. commit 後 `git push advanced act:ACT_Eric`
+3. 有新結果要改：`report_figures.py` 重跑、experiment_log (對照寫 §12.28，v3 寫 §12.29)、`report_draft.md` 的 `[TBD]` (§3.2、§4.4、loss 圖說)、`REPORT_GUIDE.md` 的「待補」、README 表格、本檔結果表
+4. v1x 同樣處理，回答「v2 的改善是不是只因為多練 40k 步」
+5. v3 開錄後看 `gen_cm_skip.log` 的成功數和畫面；出錯就修 `../pai-v3` (分支 `act-v3`)、commit、重啟 `chain_cm_v3.sh` (做完的步驟會跳過)
+6. commit 後 `git push advanced act:ACT_Eric`
 
-**等組員回覆 (使用者 12-17：看組員說要不要跑，不要自己開始，也不用再問)**：用組員的 120 集資料集和環境，再訓練、測試一次 v2 的方法 (proposal 四項)，才能和組員的 ACT / SmolVLA 同表比較。估訓練 8 小時 + 測試 2-3 小時。未驗證的風險：組員環境沒在我們電腦跑過；他們的示範可能沒有固定放置位置，same1 可能互卡；matcher 的相機常數要改；`--counterfactual` 要求每集等長且夾爪時間表相同。
-
-**組員自己做**：visualizer 截圖 (網址在 REPORT_GUIDE)、分工百分比。
+**等組員回覆 (使用者：看組員說要不要跑，不要自己開始，也不用再問)**：用組員的 120 集資料集和環境訓練、測試 v2 的方法。訓練約 8 小時 + 測試 2-3 小時；風險見計畫全貌。
 
 **馬上會踩到的陷阱**：
+- **v1x 練完前不要把 `act-v3` merge 回 `act`** (v1x 會讀主目錄的 `train_act_match.py`)，也不要動 Windows clone。v3 的鏈會自己把 Windows clone 拉到 `act-v3`；之後要先 merge 回 `act`，`pull.sh` 才能 fast-forward
+- v3 的 rollout 用 `../pai-v3` 版的 `proposal_metrics.py` (多了「留在桌上」一欄)；`one_per_box.py` 等舊工具沒有為「沒有箱子」(target 是 None) 檢查過
 - 訓練或 rollout 時不要另外開 sim；離線工具前加 `CUDA_VISIBLE_DEVICES=""`，CPU 用 `OMP_NUM_THREADS=4 nice`
-- 正在跑的 .sh 不要改；`train_act_match.py` 還會被 v1x 讀到，改動要保持相容
+- 正在跑的 .sh 不要改
 - push 只推 `advanced` 的 `ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 有組員學號，不要 commit
-- 說某個東西沒上傳之前，先查 Hugging Face，不要只看本機記錄
 
 ## 計畫全貌
 
@@ -54,6 +52,7 @@
 | **act_cm_match_v2** (主模型，定案) | v1 + 40k 步，`--decouple 0.8 --counterfactual 0.5`：ACT 只聽手上積木自己的目標 | **50 / 48 / 50 / 50** |
 | act_cm_plain_v1 | 一般 ACT，同資料、同增強、200k；差別只有配對結構 | 訓練中 |
 | act_cm_match_v1x | v1 + 40k 步，不加 v2 的兩個改動；排除「只是多練」 | 排隊中 (只測 same2 / same1) |
+| act_cm_match_v3 | v2 + 40k 步，加 96 集「跳過沒有同色箱的積木」示範，選箱多一個「都不對」；測 unmatched 兩項，並重測四項看有沒有退步 | 排隊中 (§12.29) |
 
 - 數字出處：`notes/act/raw/advanced/rollouts/cm_match{,2}_*_s42.jsonl`，用 `proposal_metrics.py` 重算；v2 開發檢查 seed 7 same2 / same1 各 12/12
 - matcher 四項全對的集數 v1、v2 都是 50 / 48 / 50 / 50；novel 的錯都是白色積木 (ep 8、16)，不為此調模型
@@ -63,15 +62,17 @@
 1. 環境、腳本示範、錄 180 集、驗證 ✔
 2. v1 訓練和四項測試 ✔ → v2 訓練和四項測試 ✔
 3. 一般 ACT 對照 ← 訓練中 → 四項測試 → v1x 訓練和兩項測試
-4. (等組員回覆) 在組員的資料集和環境上訓練、測試我們的方法
-5. 素材給組員 ✔ (已 push)；對照組成績補進去後再 push，12-19 中午前完成
-- 不做：120 集和 180 集比較 (時程)；「沒有同色箱」的測試 (模組一定會選一個箱子，列為限制)
+4. v3 (沒有同色箱就留在桌上)：程式 ✔ → 錄製 → 訓練 → 六項測試 (排隊中；失敗也不影響報告主線)
+5. (等組員回覆) 在組員的資料集和環境上訓練、測試我們的方法。未驗證的風險：他們的環境沒在我們電腦跑過；示範可能沒有固定放置位置，same1 可能互卡；matcher 的相機常數要改
+6. 素材給組員 ✔ (已 push)；對照組成績補進去後再 push，12-19 中午前完成
+- 不做：120 集和 180 集比較 (時程)；v2 不處理「沒有同色箱」(模組一定會選一個箱子，列為限制；由 v3 補)
 
 ### 講解時要守住的說法
 - v2 是看到 v1 在 seed 42 same2 失敗後才設計，同色成績不是盲測；兩個改動沒有分開測；一個訓練 seed
 - 可以說「沒有錄任何同色示範、沒看過同色畫面」；不能說「訓練時沒有同箱的目標」：反事實增強會改出同箱的目標數值，動作換自別集
 - v1 的失敗不是單純「一箱一個」：same2 42/49 是，same1 只有 15/41；準確說法是示範沒出現過的目標組合，ACT 不照各積木自己的目標走
 - 選箱模組：固定視窗是空間先驗、訓練用顏色標籤、開頭第 20-40 步讀一次後固定；新顏色 = 示範沒出現過，不是像素上沒看過類似色相
+- v3 是知道弱點後才設計，不是盲測；`unmatched` 不在 proposal 四項裡；判定和組員相同，但環境不同，不能同表比較
 - 不說 ACT 完全沒學到顏色，不說已證明 causal confusion
 
 ### 組員的 advanced repo (不同環境，不能直接比；§12.28)
@@ -84,6 +85,7 @@
 
 ### 決定 (仍有效)
 - 2026-12-17：`ACT-Eric` (舊 repo) 維持現狀不退回；之後推新 repo `advanced` 的 `ACT_Eric`；HF 上傳已同意並完成
+- 2026-12-17：v3 照 §12.29 的規劃做，v2 維持主模型；組員自己做 visualizer 截圖和分工百分比
 - commit 不加 co-author；一次只改一個變因；GPU 不要閒置
 
 ### 工具與陷阱
