@@ -1682,3 +1682,6 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
 - 組員的成績 (`docs/model_evaluation.md`，in / ood / same2 / same1 / unmatched1 / unmatched3)：一般 ACT 46 / 34 / 2 / 0 / 0 / 0%；SmolVLA 36 / 16 / 4 / 0 / 2 / 2%。`smolVLA_advance` 分支：SmolVLA + RGB 選箱 + 放置位置修正 49 / 49 / 49 / 49 (各 50 集)，unmatched_1 0/50
 - 組員的示範沒有每種形狀的固定放置位置；SmolVLA 加 RGB 選箱、還沒修正放置位置時 same1 是 30/50，我們的方法搬過去可能遇到同樣的問題 (未驗證)
 - **Hugging Face 上傳 (使用者同意，公開)**：資料集 `Eric-Hong/toyblocks-color-matching-v1` (tag v3.0)、模型 `Eric-Hong/act-toyblocks-color-matching` (v2，te 設定)。18:16 核對：大檔 sha256 和本機全部相同、沒有缺檔，`LeRobotDataset` 能從 Hub 載入第 0 集
+- **給組員的素材 (12-17 18:30)**：`REPORT_GUIDE.md` (中文，每節用哪張圖、怎麼講、不能怎麼說)、`REPRODUCE_advanced.md` (英文，重現指令；Linux 的 sim 部分沒有重跑過)、`raw/advanced/report_figures.py` 產生 `figures/` 的 loss 曲線、成績長條圖、架構圖、rollout 截圖、覆蓋圖。對照組測完要再跑一次這支腳本
+  - Entry loss (1000 步平均)：act_v6 前 100k 步每一點都高於 act_v0 和 act_v1，成功率卻是 200/200 對 0/50、5/50
+  - spec §7 要求用到的 HF 資料集公開連結；Entry 的 `toyblocks_v6_merged` (2.8 GB) 還沒上傳，等使用者同意

@@ -72,7 +72,7 @@ Later changes came from policy failures (Section 4.2): an approach that ends at 
 
 *Figure: one demonstration of matching_v1 (episode 0), front and wrist camera: bridge, cylinder and triangle are placed in turn into the box of the same color.*
 
-Figure [TBD]: dataset visualizer screenshot.
+Figure [TBD, manual]: screenshot of the LeRobot dataset visualizer, https://huggingface.co/spaces/lerobot/visualize_dataset?dataset=Eric-Hong/toyblocks-color-matching-v1&episode=0
 
 **Differences from our proposal.**
 
@@ -128,7 +128,13 @@ Every block chooses on its own. Our first version scored the 6 one-to-one assign
 
 Assumptions we make explicit: the windows are a spatial prior given by us; the matcher uses color labels in training (not at test time); and "new colors" means colors that no demonstration contains, although the augmentation does produce other hues.
 
-Figure [TBD]: architecture diagram. Figure [TBD]: loss curves of both models and matching accuracy.
+![Architecture](figures/architecture.png)
+
+*Figure: the policy. Orange: the matcher, which reads the colors once at the start of an episode. Blue: ACT, unchanged except for 9 more state values.*
+
+![Training loss, color matching](figures/training_loss.png)
+
+*Figure: training loss (mean of 1000 steps). v2 starts from v1 at step 200k. Its loss is higher at first (it has a new optimizer state and counterfactual samples; the v1x curve will separate the two) and ends at 0.026, close to v1 (0.025). The matcher chose all three boxes correctly in 99.4% of the samples of the first 1000 steps and in 100% (rounded) afterwards, so its loss is not visible here. The end values say nothing about same-color scenes: v1 and v2 differ by 0.001 in loss and by 99 of 100 same-color episodes in success.* [TBD: add the control curves by running report_figures.py again]
 
 ## 4. Experimental Results
 
@@ -156,7 +162,9 @@ Verification predicted the failure of v0 before any training, while the training
 | Image Augmentations | 4500-5500 in 3 cells, 5300-5900 K in 2 cells, at least 2 episodes | the same range as the evaluation | 6/6 cells |
 <!-- EL 12.26, outputs/verify_matching_v1.log -->
 
-Figure [TBD]: the coverage figures in `stores/matching_v1/figures/`.
+![bridge](figures/coverage_object_pose__bridge.png) ![cylinder](figures/coverage_object_pose__cylinder.png) ![triangle](figures/coverage_object_pose__triangle.png) ![light](figures/coverage_image_augmentation__rect_light.png)
+
+*Figure: coverage of matching_v1: start positions of the three blocks (episodes per 3 x 3 cell) and light.*
 
 ### 4.2 Entry Level: improvements from evaluation feedback
 
@@ -182,7 +190,13 @@ What each step taught us:
 
 **Final result.** act_v6 succeeded in **200/200** episodes over four evaluation seeds (42, 0, 123, 2026; 50 each; Wilson 95% CI 98.1-100%). This was measured again after the course update of December 14 (joint damping, seeding per episode, re-rendering at reset) and did not change. The intermediate rows were measured before that update and were not repeated; they document the process and are not final results. The 200 start conditions are all different and none equals a demonstration (the largest block displacement to the nearest demonstration is at least 1.05 cm), but they come from the same range: this is generalization inside the distribution. <!-- EL 10.22, 11.1, 12.14 -->
 
-Figure [TBD]: loss curves; rollout screenshots.
+![Training loss, Entry](figures/training_loss_entry.png)
+
+*Figure: training loss of three Entry models. At every step act_v6 has a higher loss than act_v0 and act_v1, yet it succeeds in 200/200 episodes and they in 0/50 and 5/50 (executing 100 actions).*
+
+![Entry rollout](figures/rollout_entry.jpg)
+
+*Figure: one evaluation episode of act_v6 (seed 42).*
 
 ### 4.3 Advanced Level: evaluation protocol (Advanced)
 
@@ -229,9 +243,19 @@ On seed 123, which was not used in development, the matcher solved the 33 scenes
 | act_cm_plain_v1: success | [TBD] | [TBD] | [TBD] | [TBD] |
 | act_cm_plain_v1: matching / placement | [TBD] | [TBD] | [TBD] | [TBD] |
 
-**Offline check of the matcher.** On 240 development images (seed 7, 60 per case), the matcher inside `act_cm_match_v1` read all three blocks correctly in every scene after only 20k of the 200k steps. A preview trained alone on the first 20 episodes had already reached 60/60 for seen, same2 and same1, but 56/60 for novel: in all four errors a brown block chose the orange box, two colors that share a hue and differ in brightness. Because the test uses the same new colors, we deliberately did not tune the augmentation for this pair; with all 180 episodes the confusion did not appear. <!-- EL 12.26 -->
+![Success rates](figures/results.png)
 
-<!-- EL 12.26 -->
+*Figure: success rate of each model, 50 episodes per test, with Wilson 95% CI.* [TBD: run report_figures.py again after the controls]
+
+![same1 scene](figures/rollout_same1.jpg)
+
+*Figure: the same same1 scene (episode 0, all targets in the green box) with v1 and v2. v1 puts only the bridge into the green box and runs into the time limit; v2 puts all three blocks into it.*
+
+![novel scene](figures/rollout_novel.jpg)
+
+*Figure: v2 on a novel scene (episode 0: orange, cyan, brown).*
+
+**Offline check of the matcher.** On 240 development images (seed 7, 60 per case), the matcher inside `act_cm_match_v1` read all three blocks correctly in every scene after only 20k of the 200k steps. A preview trained alone on the first 20 episodes had already reached 60/60 for seen, same2 and same1, but 56/60 for novel: in all four errors a brown block chose the orange box, two colors that share a hue and differ in brightness. Because the test uses the same new colors, we deliberately did not tune the augmentation for this pair; with all 180 episodes the confusion did not appear. <!-- EL 12.26 -->
 
 **Failure analysis.** Cause of the first error in every failed episode of `act_cm_match_v1`, in the order the blocks are handled:
 
@@ -282,15 +306,21 @@ On same1, v1 failed in all 50 episodes, again with every scene read correctly (6
 | Advanced dataset (matching_v1) | https://huggingface.co/datasets/Eric-Hong/toyblocks-color-matching-v1 |
 | Advanced checkpoint (act_cm_match_v2) | https://huggingface.co/Eric-Hong/act-toyblocks-color-matching |
 | Entry dataset | [TBD: not uploaded] |
-| Source code and commit hashes | [TBD] |
+| Source code | https://github.com/DerekKO226/physical-ai26-course-project-advanced-level/tree/ACT_Eric ; commits in Appendix A |
 
 ## Appendix A. Reproducibility checklist (Advanced)
 
-- [ ] Software: Isaac Sim 5.1.0, Isaac Lab, LeRobot 0.4.4; Windows 11 for simulation, WSL2 for training; RTX 5070 Ti 16 GB
-- [ ] Commits: dataset matching_v1 `30bc5a8`; `act_cm_match_v1` `4bfcd35`; `act_cm_match_v2` `0306945` (training code); controls [TBD]
-- [ ] Recording: commit 30bc5a8, seed 11, 4 environments, 180 episodes; command in `notes/act/raw/advanced/chain_cm_record.sh`
-- [ ] Verification: `store.py ingest` and `verify` with `my_specs/color_matching/*.ttl`
-- [ ] Training: `scripts/advanced/train_act_match.py` with the options in `notes/act/raw/advanced/chain_cm_train.sh` (v1) and `chain_cm_v2.sh` (v2, plain control)
-- [ ] Evaluation: `eval/toy_blocks_color_matching_{seen,novel,same2,same1}_eval.py`, seed 42, 50 episodes, 4 environments, temporal ensembling 0.01
-- [ ] Splits: demonstrations only from the 5 training colors with 3 different block colors; development scenes seed 7; test scenes seed 42
-- [ ] Rollout logs of the color-matching tests: `notes/act/raw/advanced/rollouts/*.jsonl`; tables from `proposal_metrics.py`
+Full commands: `notes/act/REPRODUCE_advanced.md`.
+
+| Item | Value |
+|---|---|
+| Software | Isaac Sim 5.1.0, Isaac Lab, LeRobot 0.4.4, PyTorch 2.7.0+cu128; simulation on Windows 11, training in WSL2; RTX 5070 Ti 16 GB |
+| Dataset `matching_v1` | code `30bc5a8`, seed 11, 4 environments, 180/180 episodes; Hugging Face revision `a9c7f39` |
+| Verification | `store.py ingest` and `verify` with `my_specs/color_matching/*.ttl`: all three axes met |
+| `act_cm_match_v1` | code `4bfcd35`, 200k steps, training seed 1000 |
+| `act_cm_match_v2` | code `0306945`, v1 + 40k steps, training seed 1000; Hugging Face revision `8cfc643` |
+| Controls `act_cm_plain_v1`, `act_cm_match_v1x` | code `0306945` |
+| Entry checkpoint `act_v6` | Hugging Face revision `20ada2c` |
+| Evaluation | code `4bfcd35`; `eval/toy_blocks_color_matching_{seen,novel,same2,same1}_eval.py`, seed 42, 50 episodes, 4 environments, temporal ensembling 0.01 |
+| Splits | training: only the 5 training colors, always 3 different block colors; development: seed 7; test: seed 42 |
+| Logs and tables | `notes/act/raw/advanced/rollouts/*.jsonl`; `proposal_metrics.py`, `paired_stats.py`, `one_per_box.py` |

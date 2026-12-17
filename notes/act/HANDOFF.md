@@ -20,12 +20,14 @@
 
 **接下來**：
 1. 重新接上背景監測 (舊 session 的不會通知新的)：等 `train act_cm_plain_v1 exit`，再等各個 `end cm_plain_*`
-2. 等待時整理給組員的素材 (組員寫 report，我們給數據和講解，不用修文字)：重現步驟 (錄製 → 驗證 → `add_sorting_target_state.py` → 訓練 → te 設定 → 測試；指令在 `chain_cm_record.sh`、`chain_cm_train.sh`、`chain_cm_v2.sh`)、檢查表、架構圖、訓練曲線 (畫圖前先讀 dataviz skill)、報告的 `[TBD]`
+2. 給組員的素材已完成 (第 26 次對話)：`REPORT_GUIDE.md` (中文總覽)、`REPRODUCE_advanced.md`、`figures/`。對照組測完要改：重跑 `report_figures.py`、補 `REPORT_GUIDE.md` 和草稿的「待補」/ `[TBD]`。visualizer 截圖和分工由組員做
 3. `cm_plain_*` 每項測完：`collect_result.sh <名>`、`proposal_metrics.py`、`one_per_box.py`，和 v2 做 `paired_stats.py`；jsonl 複製到 `raw/advanced/rollouts/`；更新 §12.28、報告 §4.4、README 表格
 4. v1x 測完同樣處理，回答「v2 的改善是不是只因為多練 40k 步」
 5. 有結果就 commit，`git push advanced act:ACT_Eric`
 
 **要使用者決定的 (已問兩次，還沒回答，不要自己開始)**：要不要用組員的 120 集資料集和環境，再訓練、測試一次 v2 的方法 (proposal 四項)。我建議做，才能和組員的 ACT / SmolVLA 同表比較。估訓練 8 小時 + 測試 2-3 小時，接在一般 ACT 對照之後、v1x 之前，12-18 傍晚完成。未驗證的風險：組員環境沒在我們電腦跑過；他們的示範可能沒有固定放置位置，same1 可能互卡；matcher 的相機常數要改。
+
+**也要使用者決定**：spec §7 要求用到的 HF 資料集公開連結，Entry 的 `datasets/local/toyblocks_v6_merged` (2.8 GB) 還沒上傳，同意後才傳。
 
 **馬上會踩到的陷阱**：
 - 訓練或 rollout 時不要另外開 sim；離線工具前加 `CUDA_VISIBLE_DEVICES=""`，CPU 用 `OMP_NUM_THREADS=4 nice`
