@@ -125,3 +125,26 @@ FRONT_FEATURES=1 SPACE_RELEASES=1 MATCHING_ENVS=10 bash scripts/run_matching.sh 
 python scripts/train_matcher.py datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01 outputs/matcher.pt
 FRONT_FEATURES=1 MATCHER=outputs/matcher.pt MATCHING_ENVS=10 bash scripts/run_matching.sh "$R2_MODEL" outputs/net_eval
 ```
+
+### Rejection follow-up
+
+The RGB spacing experiment is the negative control for unmatched_1.
+Calibrate an optional rejection threshold using only the 108 training
+demonstrations. Compare each block with its correct box and separately
+with the nearest of the two wrong boxes. The midpoint between the maximum
+positive and minimum negative distance was 0.2421374952741837. On 12
+held-out ID demonstrations all 36 correct pairs were accepted and all 36
+synthetic missing-match cases were rejected. Removing the matching candidate
+does not simulate a physical rollout or the third distractor.
+
+At inference a rejected block gets the sentinel -1. The gripper stays
+open during its pick stage, with a neutral center destination for the arm.
+This is an explicit action override. Test it on every setting, especially
+OOD, to measure false rejection. It is independent of the neural scorer.
+
+```bash
+python scripts/calibrate_rejection.py datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01
+export REJECT_THRESHOLD=$(python -c 'import json; print(json.load(open("outputs/rejection.json"))["threshold"])')
+FRONT_FEATURES=1 SPACE_RELEASES=1 MATCHING_ENVS=10 bash scripts/run_matching.sh "$R2_MODEL" outputs/reject_eval
+unset REJECT_THRESHOLD
+```

@@ -8,6 +8,10 @@ ckpt=$(realpath "${1:?checkpoint/pretrained_model directory}")
 out=${2:?new output folder}
 mkdir -p "$out"
 extra=()
+if [[ -n ${REJECT_THRESHOLD:-} ]]; then
+  [[ ${FRONT_FEATURES:-0} == 1 && -z ${MATCHER:-} ]] || exit 2
+  extra+=(--reject_threshold "$REJECT_THRESHOLD")
+fi
 if [[ ${SPACE_RELEASES:-0} == 1 ]]; then
   [[ ${FRONT_FEATURES:-0} == 1 ]] || exit 2
   extra+=(--space_releases)

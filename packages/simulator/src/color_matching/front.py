@@ -31,9 +31,13 @@ def extract(rgb):
     return np.array(centers), np.array(colors), boxes
 
 
-def locate(rgb):
+def locate(rgb, threshold=None):
     centers, colors, boxes = extract(rgb)
-    return centers, [int(np.linalg.norm(boxes-color, axis=1).argmin()) for color in colors]
+    distances = np.linalg.norm(colors[:,None]-boxes, axis=2)
+    destinations = distances.argmin(axis=1)
+    if threshold is not None:
+        destinations[distances.min(axis=1)>threshold] = -1
+    return centers, destinations.tolist()
 
 
 NAMES = ["image_dx", "image_dy", "destination", "previous_destination",
@@ -42,6 +46,8 @@ NAMES = ["image_dx", "image_dy", "destination", "previous_destination",
 
 def features(scene, ticks):
     centers, dest = scene
+    # Keep the policy input within its trained range during an open-gripper pass.
+    dest = [1 if d == -1 else d for d in dest]
     ticks = np.minimum(np.atleast_1d(ticks), 1614)
     stage = ticks // 540
     phase = ticks % 540 / 540

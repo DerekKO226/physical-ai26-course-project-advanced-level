@@ -53,7 +53,7 @@ def report(root):
         rows = [json.loads(line) for line in path.read_text().splitlines()]
         signatures.update((r["checkpoint"], r["stride"], r["schedule_sha256"], r["instruction"],
                            r.get("front_features"), r.get("matcher_sha256"),
-                           r.get("space_releases", False)) for r in rows)
+                           r.get("space_releases", False), r.get("reject_threshold")) for r in rows)
         result[setting] = summarize(rows, setting)
     if len(signatures) != 1:
         raise ValueError("Missing or inconsistent run identity")

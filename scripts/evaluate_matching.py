@@ -23,6 +23,7 @@ parser.add_argument("--stride", type=int, default=10)
 parser.add_argument("--front_features", action="store_true")
 parser.add_argument("--matcher", type=Path)
 parser.add_argument("--space_releases", action="store_true")
+parser.add_argument("--reject_threshold", type=float)
 opts, sys.argv[1:] = parser.parse_known_args()
 sys.path.insert(0, str(Path(os.environ["COURSE_ROOT"]) / "scripts"))
 # The course module parses the remaining arguments and launches Isaac Sim.
@@ -68,7 +69,7 @@ class TemporalPolicy(course.LeRobotSyncPolicy):
                     from color_matching.matcher import predict
                     self.scene_rgb[env_index] = predict(self.matcher, raw["front"])
                 else:
-                    self.scene_rgb[env_index] = locate(raw["front"])
+                    self.scene_rgb[env_index] = locate(raw["front"], opts.reject_threshold)
             raw.update(zip(NAMES, features(self.scene_rgb[env_index], self.tick)[0].tolist()))
         return raw
 
@@ -96,6 +97,11 @@ class TemporalPolicy(course.LeRobotSyncPolicy):
         self.pending = [chunk[:, 1:] for chunk in self.pending if chunk.shape[1] > 1]
         self.tick += 1
         result = self.postprocessor(action)
+        if opts.reject_threshold is not None:
+            stage = min((self.tick-1)//540, 2)
+            for j in range(args.num_envs):
+                if self.scene_rgb[j][1][stage] == -1:
+                    result[j, 7] = 1.0
         if opts.space_releases:
             from color_matching.spacing import release_offset, shift
             dx = [release_offset(self.scene_rgb[j][1], self.tick-1) for j in range(args.num_envs)]
@@ -151,6 +157,9 @@ def main():
     assert set(camera_infos) == {"front", "wrist"}
     policy = TemporalPolicy(course.get_policy_type(args.policy_type), args.policy_checkpoint_path,
                             camera_infos, None, args.device)
+    if opts.reject_threshold is not None and (opts.matcher or not opts.front_features
+                                               or not 0 < opts.reject_threshold < 2):
+        raise ValueError("Threshold requires RGB frontend without learned scorer")
     if opts.space_releases and not opts.front_features:
         raise ValueError("Spacing requires image-derived destinations")
     if opts.front_features and not opts.stride:
@@ -202,6 +211,8 @@ def main():
                         actual=actual, targets=targets, success=success, seconds=tick*env.step_dt,
                         stride=opts.stride, num_envs=width, front_features=opts.front_features,
                         matcher_sha256=matcher_hash, space_releases=opts.space_releases,
+                        reject_threshold=opts.reject_threshold,
+                        predicted=policy.scene_rgb[j][1] if opts.front_features else None,
                         checkpoint=args.policy_checkpoint_path,
                         instruction=cfg.task_description)
                 if all(finished):
