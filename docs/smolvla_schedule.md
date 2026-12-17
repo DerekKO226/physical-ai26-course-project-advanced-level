@@ -4,6 +4,18 @@ Dates use Taipei time. This branch covers the original three shapes. The
 all-bridge geometry ablation is a separate team experiment. See the
 [control design](smolvla_control.md) and [team protocol](data_design.md).
 
+## 12 月 17 日 22:43 排程估算（台北時間）
+
+| 階段 | 預估完成 | 依據 |
+|---|---|---|
+| 手指遮罩版六組評估 | 12/17 23:10–23:30 | 剩兩色與全同色，前兩組各用 12–17 分鐘 |
+| Vision120 訓練及訓練色 50 回合 | 12/18 02:00–03:00 | Aligned 30K 用 5 小時，原版 50 回合用 128 分鐘。視覺層反傳速度待測 |
+| 重錄 360 條與覆蓋檢查 | Vision120 結束後約 6–16 小時 | 暫以每條 60–160 秒估算，開始後以實測平均更新 |
+| Vision360 訓練、訓練色 50 回合及彙整 | 兩組均停損時約 12/18 11:00–22:00 | 各組先驗證訓練色，未達 40/50 就停 |
+| 通過初篩後的額外五組 | 每個通過的模型增加約 10–13 小時 | 兩組均通過則約 12/19 晚間至 12/20 凌晨完成 |
+
+只使用 GPU 0，所有工作依序取得共用鎖。收集時可用記憶體至少 9 GiB 才開四個環境，否則使用兩個。限制影像佇列最多 128 張，保留原解析度與幀率。只存 3,000 步最終權重。以上未含其他使用者占用、重試與除錯時間。
+
 ## Milestones
 
 | Date | Work | Evidence or decision |

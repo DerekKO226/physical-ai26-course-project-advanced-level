@@ -13,7 +13,11 @@ repo=local/toy-blocks-balanced360
     [[ "$apps" = "${GPU0_RESIDENT_PID:-}" && $(ps -o user= -p "$apps"|xargs) = root ]] || exit 75
   fi
   test ! -f PAUSE
-  python scripts/datagen/generate.py --seed 71 --num_envs="${COLLECT_ENVS:-2}" --enable_cameras --headless --device cuda:0 --round 3 --repo_id "$repo"
+  available=$(awk '/MemAvailable/ {print $2}' /proc/meminfo)
+  envs=2
+  if (( available >= 9437184 )); then envs=4; fi
+  echo "$(date -Is) collecting with ${COLLECT_ENVS:-$envs} environments"
+  python scripts/datagen/generate.py --seed 71 --num_envs="${COLLECT_ENVS:-$envs}" --enable_cameras --headless --device cuda:0 --round 3 --repo_id "$repo"
 )
 source scripts/gen_env.sh
 python - "$HF_LEROBOT_HOME/$repo" <<'PY'

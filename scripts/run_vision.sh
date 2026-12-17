@@ -3,7 +3,7 @@ set -eo pipefail
 base=$(realpath "${1:?aligned 30k pretrained_model path}")
 (
   source scripts/gen_env.sh
-  export CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  export CUDA_VISIBLE_DEVICES=0 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
   repo=${VISION_REPO:-taica-physical-ai-2026fw/toy-blocks-color-matching-01}
   exec 9>>"$HOME/pai_jobs/.gpu0_launch.lock"
   flock -w 900 9
@@ -15,7 +15,7 @@ base=$(realpath "${1:?aligned 30k pretrained_model path}")
   timeout 6h python scripts/tune_vision.py --dataset.repo_id="$repo" --dataset.root="$HF_LEROBOT_HOME/$repo" \
     --policy.path="$base" --policy.device=cuda --policy.push_to_hub=false \
     --batch_size=16 --steps=3000 --policy.optimizer_lr=0.00001 --policy.scheduler_decay_steps=3000 \
-    --policy.scheduler_warmup_steps=150 --save_freq=1000 --num_workers=2 \
+    --policy.scheduler_warmup_steps=150 --save_freq=3000 --num_workers=2 \
     --output_dir=outputs/train/vision --job_name=smolvla_vision --wandb.enable=false
 )
 ckpt=$PWD/outputs/train/vision/checkpoints/003000/pretrained_model

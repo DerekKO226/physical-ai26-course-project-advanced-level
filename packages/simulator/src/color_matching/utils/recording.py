@@ -52,11 +52,19 @@ class RecordingSession:
             del self.env.recorder_manager
             self.env.recorder_manager = LeRobotRecorderManager(cfg.recorders, LeRobotDatasetCfg(repo_id=args.repo_id, fps=FPS), self.env)
             # Write the camera frames in the background; otherwise saving PNGs takes most of the recording time.
-            self.env.recorder_manager._dataset_file_handler._lerobot_dataset.start_image_writer(num_threads=8)
+            dataset = self.env.recorder_manager._dataset_file_handler._lerobot_dataset
+            dataset.start_image_writer(num_threads=8)
+            if args.round == 3:
+                # Thread writer uses queue.Queue. Block producers before a slow
+                # filesystem can accumulate several episodes of raw RGB in RAM.
+                queue = dataset.image_writer.queue
+                with queue.mutex:
+                    queue.maxsize = 128
 
         self.env.planner = CollectionPlanner(self.seed, EPISODES_PER_CASE[args.round], recorded)
         self.total = len(recorded)
         self.saved = 0
+        self.started = time.monotonic()
         methods = "".join(f", {n} by {method}" for method, n in count_methods(self.root).items()) if resume else ""
         print(f"Round {args.round}: {self.total} episode(s) recorded{methods}; {self.env.planner.remaining} to go (seed {self.seed})")
 
@@ -78,6 +86,9 @@ class RecordingSession:
             self.total += 1
         self.saved += count
         print(f"Saved {count}/{env.num_envs}; {self.saved} this session, {self.missing} to go")
+        if self.saved and self.round == 3:
+            seconds = (time.monotonic() - self.started) / self.saved
+            print(f"Mean {seconds:.1f} s/demo, estimated remaining {self.missing * seconds / 3600:.2f} h")
 
     @property
     def missing(self) -> int:
