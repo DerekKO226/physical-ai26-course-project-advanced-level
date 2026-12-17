@@ -279,7 +279,9 @@ On same1, v1 failed in all 50 episodes, again with every scene read correctly (6
 | Item | Link |
 |---|---|
 | Entry checkpoint (act_v6) | https://huggingface.co/Eric-Hong/act-toyblocks-entry |
-| Entry dataset, matching_v1, matching checkpoints | [TBD: upload] |
+| Advanced dataset (matching_v1) | https://huggingface.co/datasets/Eric-Hong/toyblocks-color-matching-v1 |
+| Advanced checkpoint (act_cm_match_v2) | https://huggingface.co/Eric-Hong/act-toyblocks-color-matching |
+| Entry dataset | [TBD: not uploaded] |
 | Source code and commit hashes | [TBD] |
 
 ## Appendix A. Reproducibility checklist (Advanced)

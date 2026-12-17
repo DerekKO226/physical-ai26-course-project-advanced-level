@@ -16,6 +16,8 @@ Three blocks, three boxes of different colors, one fixed instruction: put each b
 - v2 was designed after v1 failed on the same-color test, so its same-color results are not a blind test. A control for its 40k extra training steps (`act_cm_match_v1x`) is queued.
 - Report draft in English (methods, results, failures, limitations; open items are marked `[TBD]`): [notes/act/report_draft.md](notes/act/report_draft.md)
 - Per-episode logs: `notes/act/raw/advanced/rollouts/`; table: `python3 notes/act/raw/advanced/proposal_metrics.py notes/act/raw/advanced/rollouts/*_s42.jsonl`
+- Hugging Face: [dataset](https://huggingface.co/datasets/Eric-Hong/toyblocks-color-matching-v1), [`act_cm_match_v2`](https://huggingface.co/Eric-Hong/act-toyblocks-color-matching)
+- These results come from the environment on this branch. The team's `main` branch of the advanced repository has another environment, dataset and test scenes, so the scores must not be compared directly.
 - Code: task `packages/simulator/src/simulator/tasks/toy_blocks_color_matching/`, tests `eval/toy_blocks_color_matching_*_eval.py`, training `scripts/advanced/train_act_match.py`
 
 The rest of this page is the Entry Level.

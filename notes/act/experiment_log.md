@@ -1681,3 +1681,4 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
 - 組員在那裡有自己的環境 (同一個 Task ID，不同實作)、資料集 `taica-physical-ai-2026fw/toy-blocks-color-matching-01` (120 集，每集 1615 幀) 和六項測試 (proposal 四項 + `unmatched_1` / `unmatched_3`)，seed 42 各 50 集。所以「同色、新顏色」的場景、RGB、相機、箱子位置 (x 0.35、y ±0.17) 都和我們的不同，**成績不能直接比**
 - 組員的成績 (`docs/model_evaluation.md`，in / ood / same2 / same1 / unmatched1 / unmatched3)：一般 ACT 46 / 34 / 2 / 0 / 0 / 0%；SmolVLA 36 / 16 / 4 / 0 / 2 / 2%。`smolVLA_advance` 分支：SmolVLA + RGB 選箱 + 放置位置修正 49 / 49 / 49 / 49 (各 50 集)，unmatched_1 0/50
 - 組員的示範沒有每種形狀的固定放置位置；SmolVLA 加 RGB 選箱、還沒修正放置位置時 same1 是 30/50，我們的方法搬過去可能遇到同樣的問題 (未驗證)
+- **Hugging Face 上傳 (使用者同意，公開)**：資料集 `Eric-Hong/toyblocks-color-matching-v1` (tag v3.0)、模型 `Eric-Hong/act-toyblocks-color-matching` (v2，te 設定)。18:16 核對：大檔 sha256 和本機全部相同、沒有缺檔，`LeRobotDataset` 能從 Hub 載入第 0 集
