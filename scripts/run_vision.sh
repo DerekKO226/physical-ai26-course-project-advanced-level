@@ -33,4 +33,4 @@ assert all(any(part in k for part in (".connector.",".vision_model.encoder.layer
 print("Verified updated weights",changed)
 PY
 )
-STRIDE=0 bash scripts/run_matching.sh "$ckpt" outputs/vision_eval
+CACHE_ACTIONS=1 STRIDE=0 bash scripts/run_matching.sh "$ckpt" outputs/vision_eval

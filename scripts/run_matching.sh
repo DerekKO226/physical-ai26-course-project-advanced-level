@@ -55,10 +55,13 @@ for setting in "${settings[@]}"; do
     esac
     test ! -e "$out/$setting.log"
     echo "$(date -Is) course rollout $task"
-    timeout 12h python "$COURSE_ROOT/scripts/rollout.py" \
+    runner="$COURSE_ROOT/scripts/rollout.py"
+    if [[ ${CACHE_ACTIONS:-0} == 1 ]]; then runner=scripts/rollout_cached.py; fi
+    timeout 12h python "$runner" \
       --task "eval/color_matching_${task}_eval.py" --policy_type lerobot-smolvla \
       --policy_checkpoint_path "$ckpt" --device cuda --enable_cameras --headless \
       --seed 42 --eval_rounds 50 --num_envs 10 >"$out/$setting.log" 2>&1
+    if [[ ${CACHE_ACTIONS:-0} == 1 ]]; then grep -q 'Verified 49 queued steps' "$out/$setting.log"; fi
     python - "$out/$setting.log" "$setting" <<'PY'
 import re, sys
 from pathlib import Path
