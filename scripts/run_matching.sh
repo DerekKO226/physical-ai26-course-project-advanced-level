@@ -9,6 +9,10 @@ ckpt=$(realpath "${1:?checkpoint/pretrained_model directory}")
 out=${2:?new output folder}
 mkdir -p "$out"
 extra=()
+if [[ ${MASK_REJECTED_FINGERS:-0} == 1 ]]; then
+  [[ -n ${REJECT_THRESHOLD:-} ]] || exit 2
+  extra+=(--mask_rejected_fingers)
+fi
 if [[ -n ${REJECT_THRESHOLD:-} ]]; then
   [[ ${FRONT_FEATURES:-0} == 1 && -z ${MATCHER:-} ]] || exit 2
   extra+=(--reject_threshold "$REJECT_THRESHOLD")
@@ -26,10 +30,11 @@ test -f "$ckpt/model.safetensors"
 exec 9>>"$HOME/pai_jobs/.gpu0_launch.lock"
 flock -w 900 9
 case "${EVAL_STAGE:-all}" in
-  all) settings=(id ood two one unmatched_1) ;;
+  all) settings=(id ood two one unmatched_1 unmatched_3) ;;
   colors) settings=(id ood) ;;
   remaining) settings=(two one unmatched_1) ;;
   absence) settings=(unmatched_1) ;;
+  no_boxes) settings=(unmatched_3) ;;
   matched) settings=(id ood two one) ;;
   *) echo "Invalid EVAL_STAGE" >&2; exit 2 ;;
 esac
@@ -46,7 +51,7 @@ for setting in "${settings[@]}"; do
       ood) task=ood_color ;;
       two) task=same_color_2 ;;
       one) task=same_color_1 ;;
-      unmatched_1) task=unmatched_1 ;;
+      unmatched_1|unmatched_3) task="$setting" ;;
     esac
     test ! -e "$out/$setting.log"
     echo "$(date -Is) course rollout $task"

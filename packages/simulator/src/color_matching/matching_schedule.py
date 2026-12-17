@@ -2,7 +2,7 @@ from dataclasses import asdict
 from .evaluation import eval_plan
 
 SETTINGS = dict(id="in_distribution", ood="ood_color", two="same_color_2", one="same_color_1",
-                unmatched_1="unmatched_1")
+                unmatched_1="unmatched_1", unmatched_3="unmatched_3")
 GATES = ("id", "ood", "two", "one")
 
 

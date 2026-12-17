@@ -24,6 +24,7 @@ parser.add_argument("--front_features", action="store_true")
 parser.add_argument("--matcher", type=Path)
 parser.add_argument("--space_releases", action="store_true")
 parser.add_argument("--reject_threshold", type=float)
+parser.add_argument("--mask_rejected_fingers", action="store_true")
 opts, sys.argv[1:] = parser.parse_known_args()
 sys.path.insert(0, str(Path(os.environ["COURSE_ROOT"]) / "scripts"))
 # The course module parses the remaining arguments and launches Isaac Sim.
@@ -33,7 +34,7 @@ from color_matching.tasks.toy_blocks_color_matching.toy_blocks_color_matching_en
 import torch
 
 args = course.args_cli
-if opts.setting == "unmatched_1" and opts.front_features and args.eval_rounds == 50:
+if opts.setting in ("unmatched_1", "unmatched_3") and opts.front_features and args.eval_rounds == 50:
     args.num_envs = int(os.environ.get("UNMATCHED_ENVS", "10"))
 print(f"Running {opts.setting} with {args.num_envs} environment(s)", flush=True)
 import importlib.util
@@ -71,6 +72,13 @@ class TemporalPolicy(course.LeRobotSyncPolicy):
                 else:
                     self.scene_rgb[env_index] = locate(raw["front"], opts.reject_threshold)
             raw.update(zip(NAMES, features(self.scene_rgb[env_index], self.tick)[0].tolist()))
+            # Ablation only: the open fingers during a skipped carry are out of distribution.
+            # Use a nominal half-open input for the arm model, without touching simulation state.
+            stage, phase = divmod(self.tick, 540)
+            if (opts.mask_rejected_fingers and stage < 3 and 190 <= phase < 460
+                    and self.scene_rgb[env_index][1][stage] == -1):
+                for joint in self.state_joint_names[-2:]:
+                    raw[f"{joint}.pos"] = 0.020
         return raw
 
     def reset(self):
@@ -80,6 +88,65 @@ class TemporalPolicy(course.LeRobotSyncPolicy):
         self.tick = 0
         super().reset()
 
+    def _reference_batch(self, obs):
+        host = dict(obs)
+        for key in (*self.camera_keys, "joint_pos"):
+            host[key] = obs[key].cpu()
+        return self._collate_observations([
+            self._prepare_observation(self._build_raw_observation(host, j))
+            for j in range(args.num_envs)
+        ])
+
+    def _gpu_batch(self, obs):
+        from color_matching.front import features
+        state = obs["joint_pos"].float().clone()
+        stage, phase = divmod(self.tick, 540)
+        extra = []
+        for j in range(args.num_envs):
+            scene = self.scene_rgb[j]
+            extra.append(features(scene, self.tick)[0].tolist())
+            if (opts.mask_rejected_fingers and stage < 3 and 190 <= phase < 460
+                    and scene[1][stage] == -1):
+                state[j, -2:] = 0.020
+        task = obs["task_description"]
+        raw = {"observation.state": torch.cat((state, state.new_tensor(extra)), dim=1),
+               "task": [task]*args.num_envs if isinstance(task, str) else list(task)}
+        for key in self.camera_keys:
+            image = obs[key]
+            if tuple(image.shape[1:]) != (480, 640, 3):
+                raise ValueError("Unexpected camera dimensions")
+            raw["observation.images."+key] = image.to(torch.uint8).permute(0,3,1,2).float().contiguous()/255
+        prepared = self.preprocessor(raw)
+        if args.num_envs > 1:
+            for key, value in prepared.items():
+                if not torch.is_tensor(value) and not isinstance(value, list):
+                    prepared[key] = [value] * args.num_envs
+        return prepared
+
+    def _batch(self, obs):
+        if (not opts.front_features or os.getenv("GPU_PREPROCESS") != "1"
+                or getattr(self, "fallback", False)):
+            return self._reference_batch(obs)
+        reference = None
+        if self.tick in (0, 10, 200, 740, 1280):
+            reference = self._reference_batch(obs)
+        try:
+            candidate = self._gpu_batch(obs)
+            if reference is not None:
+                if candidate.keys() != reference.keys():
+                    raise ValueError("Input keys differ")
+                for key, value in reference.items():
+                    if torch.is_tensor(value):
+                        torch.testing.assert_close(candidate[key], value, rtol=1e-6, atol=1e-7)
+                    elif candidate[key] != value:
+                        raise ValueError(f"Metadata differs: {key}")
+                print(f"GPU batch verified at tick {self.tick}", flush=True)
+            return candidate
+        except (AssertionError, TypeError, ValueError, KeyError, RuntimeError) as exc:
+            self.fallback = True
+            print("GPU batch disabled:", str(exc)[:250], flush=True)
+            return reference if reference is not None else self._reference_batch(obs)
+
     def get_action(self, obs):
         if not opts.stride:
             return super().get_action(obs)
@@ -88,13 +155,7 @@ class TemporalPolicy(course.LeRobotSyncPolicy):
                 obs = dict(obs)
                 obs["joint_pos"] = obs["joint_pos"].clone()
                 obs["joint_pos"][:, :7] -= self.previous_shift.to(obs["joint_pos"])
-            obs = dict(obs)
-            for key in (*self.camera_keys, "joint_pos"):
-                obs[key] = obs[key].cpu()
-            batch = self._collate_observations([
-                self._prepare_observation(self._build_raw_observation(obs, j))
-                for j in range(args.num_envs)
-            ])
+            batch = self._batch(obs)
             self.pending.append(self.policy.predict_action_chunk(batch))
         action = torch.stack([chunk[:, 0] for chunk in self.pending]).mean(0)
         self.pending = [chunk[:, 1:] for chunk in self.pending if chunk.shape[1] > 1]
@@ -146,7 +207,7 @@ def main():
         inside &= delta[..., 1].abs() < BOX_SIZE[1]/2 - BOX_WALL - margin
         inside &= (delta[..., 2] > BOX_WALL) & (delta[..., 2] < BOX_SIZE[2])
         metrics["inside"] = inside
-        if opts.setting == "unmatched_1":
+        if opts.setting in ("unmatched_1", "unmatched_3"):
             metrics["table"] = ~in_boxes(env).any(dim=2) & ~lifted(env)
         return result
 
@@ -160,6 +221,8 @@ def main():
     assert set(camera_infos) == {"front", "wrist"}
     policy = TemporalPolicy(course.get_policy_type(args.policy_type), args.policy_checkpoint_path,
                             camera_infos, None, args.device)
+    if opts.mask_rejected_fingers and opts.reject_threshold is None:
+        raise ValueError("Finger masking requires rejection")
     if opts.reject_threshold is not None and (opts.matcher or not opts.front_features
                                                or not 0 < opts.reject_threshold < 2):
         raise ValueError("Threshold requires RGB frontend without learned scorer")
@@ -202,7 +265,7 @@ def main():
                     actual = [next((k for k, flag in enumerate(row) if flag), None)
                               for row in metrics["inside"][j].tolist()]
                     targets = target_indices(plans[i])
-                    if opts.setting == "unmatched_1":
+                    if opts.setting in ("unmatched_1", "unmatched_3"):
                         for k, on_table in enumerate(metrics["table"][j].tolist()):
                             if targets[k] == -1 and on_table:
                                 actual[k] = -1
@@ -215,6 +278,7 @@ def main():
                         stride=opts.stride, num_envs=width, front_features=opts.front_features,
                         matcher_sha256=matcher_hash, space_releases=opts.space_releases,
                         reject_threshold=opts.reject_threshold,
+                        mask_rejected_fingers=opts.mask_rejected_fingers,
                         predicted=policy.scene_rgb[j][1] if opts.front_features else None,
                         checkpoint=args.policy_checkpoint_path,
                         instruction=cfg.task_description)
