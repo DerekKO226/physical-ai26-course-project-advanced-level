@@ -1685,3 +1685,4 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
 - **給組員的素材 (12-17 18:30)**：`REPORT_GUIDE.md` (中文，每節用哪張圖、怎麼講、不能怎麼說)、`REPRODUCE_advanced.md` (英文，重現指令；Linux 的 sim 部分沒有重跑過)、`raw/advanced/report_figures.py` 產生 `figures/` 的 loss 曲線、成績長條圖、架構圖、rollout 截圖、覆蓋圖。對照組測完要再跑一次這支腳本
   - Entry loss (1000 步平均)：act_v6 前 100k 步每一點都高於 act_v0 和 act_v1，成功率卻是 200/200 對 0/50、5/50
   - spec §7 要求用到的 HF 資料集公開連結；Entry 的 `toyblocks_v6_merged` (2.8 GB) 還沒上傳，等使用者同意
+  - 更正：Entry 資料集 12-13 就已公開上傳，`Eric-Hong/toyblocks-collection-act-v6` (`288aa9f`)，使用者提醒後核對

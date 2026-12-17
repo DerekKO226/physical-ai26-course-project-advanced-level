@@ -305,7 +305,7 @@ On same1, v1 failed in all 50 episodes, again with every scene read correctly (6
 | Entry checkpoint (act_v6) | https://huggingface.co/Eric-Hong/act-toyblocks-entry |
 | Advanced dataset (matching_v1) | https://huggingface.co/datasets/Eric-Hong/toyblocks-color-matching-v1 |
 | Advanced checkpoint (act_cm_match_v2) | https://huggingface.co/Eric-Hong/act-toyblocks-color-matching |
-| Entry dataset | [TBD: not uploaded] |
+| Entry dataset (toyblocks_v6_merged) | https://huggingface.co/datasets/Eric-Hong/toyblocks-collection-act-v6 |
 | Source code | https://github.com/DerekKO226/physical-ai26-course-project-advanced-level/tree/ACT_Eric ; commits in Appendix A |
 
 ## Appendix A. Reproducibility checklist (Advanced)
@@ -320,7 +320,7 @@ Full commands: `notes/act/REPRODUCE_advanced.md`.
 | `act_cm_match_v1` | code `4bfcd35`, 200k steps, training seed 1000 |
 | `act_cm_match_v2` | code `0306945`, v1 + 40k steps, training seed 1000; Hugging Face revision `8cfc643` |
 | Controls `act_cm_plain_v1`, `act_cm_match_v1x` | code `0306945` |
-| Entry checkpoint `act_v6` | Hugging Face revision `20ada2c` |
+| Entry dataset and checkpoint `act_v6` | Hugging Face revisions `288aa9f` and `20ada2c` |
 | Evaluation | code `4bfcd35`; `eval/toy_blocks_color_matching_{seen,novel,same2,same1}_eval.py`, seed 42, 50 episodes, 4 environments, temporal ensembling 0.01 |
 | Splits | training: only the 5 training colors, always 3 different block colors; development: seed 7; test: seed 42 |
 | Logs and tables | `notes/act/raw/advanced/rollouts/*.jsonl`; `proposal_metrics.py`, `paired_stats.py`, `one_per_box.py` |

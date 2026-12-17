@@ -36,7 +36,7 @@
 | 4 Advanced 評估設計和理由、驗證工具的效果 | §4.3、§4.4 | | 完成 |
 | 5 討論 | §5 | | 完成 |
 | 6 分工和百分比 (加起來 100%) | §6 | | **全組決定** |
-| 7 公開連結 | §7 | | Entry 資料集還沒上傳 |
+| 7 公開連結 | §7 | | 完成 |
 
 要人手動做的：
 1. **visualizer 截圖**：開 https://huggingface.co/spaces/lerobot/visualize_dataset?dataset=Eric-Hong/toyblocks-color-matching-v1&episode=0 ，截一張有兩個相機和動作曲線的畫面。
@@ -74,6 +74,7 @@
 
 - 程式：分支 `ACT_Eric`。重現步驟：[REPRODUCE_advanced.md](REPRODUCE_advanced.md)
 - Entry 模型：https://huggingface.co/Eric-Hong/act-toyblocks-entry
+- Entry 資料集：https://huggingface.co/datasets/Eric-Hong/toyblocks-collection-act-v6
 - Advanced 資料集：https://huggingface.co/datasets/Eric-Hong/toyblocks-color-matching-v1
 - Advanced 模型 (v2)：https://huggingface.co/Eric-Hong/act-toyblocks-color-matching
 - 每一集的紀錄：`notes/act/raw/advanced/rollouts/`。所有數字的來源和過程：[experiment_log.md](experiment_log.md) (中文，Advanced 在 §12)
