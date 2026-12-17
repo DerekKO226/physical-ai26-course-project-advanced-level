@@ -4,40 +4,42 @@
 實驗結果寫進 [experiment_log.md](experiment_log.md) (只增不改，advanced 在 §12)；環境、指令、陷阱在 [runbook.md](runbook.md)。
 時間一律用臺灣時間報給使用者 (WSL 的 `date` 就是臺灣時間)。回覆用繁體中文，不用 em dash。
 
-## 最新 (2026-12-17 18:20，第 25 次對話結束)
+## 最新 (2026-12-17 18:52，第 26 次對話結束)
 
-**狀態**：v2 四項正式測試完成，**seen 50、novel 48、same2 50、same1 50 (各 50 集)**，同色問題解決。資料集和 v2 已公開上傳 Hugging Face。使用者在線上 (離開模式已關)。細節 experiment_log §12.27-12.28。
+**狀態**：v2 定案 (seen 50、novel 48、same2 50、same1 50，各 50 集)。兩個對照在背景跑。給組員的報告素材已做好並 push (`802fbae`)。使用者在線上。
 
 **這次做的**：
-- v1 的 same2 1/50、same1 0/50 (matcher 全讀對，是 ACT 不照目標走)；v2 同場景配對贏 49:0、50:0
-- 對照 v1x 排進鏈；v1 / v2 的逐集 jsonl 放進 `notes/act/raw/advanced/rollouts/`；`store.py compare` 做完；README 最上面有 advanced 成績表
-- HF 公開：`Eric-Hong/toyblocks-color-matching-v1` (資料集)、`Eric-Hong/act-toyblocks-color-matching` (v2)，sha256 核對過
-- 組員的 advanced repo 有自己的環境、120 集資料集、六項測試，和我們的不同，成績不能直接比 (§12.28)
+- `notes/act/REPORT_GUIDE.md` (中文總覽：每節用哪張圖、怎麼講、不能怎麼說)、`REPRODUCE_advanced.md` (英文重現指令；Linux 的 sim 部分沒有重跑過)、`figures/` (架構圖、loss、成績、覆蓋、rollout 截圖；由 `raw/advanced/report_figures.py` 產生)，都接進 `report_draft.md`
+- spec §7 的公開連結已齊：Entry 資料集早就在 `Eric-Hong/toyblocks-collection-act-v6` (和本機 `toyblocks_v6_merged` 核對相同)，Entry 模型、Advanced 資料集和 v2 也都公開
 
 **正在跑** (setsid，不要停；`pgrep -af '^/bin/bash /c/pai/adv/chain_cm'` 應有兩條)：
-1. `chain_cm_v2.sh` (log `/c/pai/adv/chain_cm_v2.log`，完成 = `chain_cm_v2 finished`)：一般 ACT 對照 `act_cm_plain_v1` 訓練中 (17:52 開始，200k，估 00:20-00:45，log `outputs/train_act_cm_plain_v1.log`) → `cm_plain_{seen,novel,same2,same1}_s42` (估 12-18 03:00-04:30)
-2. `chain_cm_v1x.sh` (log `/c/pai/adv/chain_cm_v1x.log`，完成 = `chain_cm_v1x finished`)：等上一條結束 → `act_cm_match_v1x` 40k 步 (約 80 分) → `cm_match1x_{same2,same1}_s42` (估 12-18 08:00 左右)
+1. `chain_cm_v2.sh` (log `/c/pai/adv/chain_cm_v2.log`，完成 = `chain_cm_v2 finished`)：一般 ACT 對照 `act_cm_plain_v1` 訓練，18:49 到 25k / 200k (log `outputs/train_act_cm_plain_v1.log`) → `cm_plain_{seen,novel,same2,same1}_s42` (每項約 35-60 分，失敗多就久)
+2. `chain_cm_v1x.sh` (log `/c/pai/adv/chain_cm_v1x.log`，完成 = `chain_cm_v1x finished`)：等上一條結束 → `act_cm_match_v1x` 40k 步 (約 80 分) → `cm_match1x_{same2,same1}_s42`
+- 速度：18:22 起使用者的遊戲共用 GPU，從 8.7 降到約 5.8 步/秒。遊戲很快關掉的話 00:30 左右練完，整晚開著約 03:15。先看 log 重新估，不要照抄；不要動使用者的程式
 
 **接下來**：
-1. 重新接上背景監測 (舊 session 的不會通知新的)：等 `train act_cm_plain_v1 exit`，再等各個 `end cm_plain_*`
-2. 給組員的素材已完成 (第 26 次對話)：`REPORT_GUIDE.md` (中文總覽)、`REPRODUCE_advanced.md`、`figures/`。對照組測完要改：重跑 `report_figures.py`、補 `REPORT_GUIDE.md` 和草稿的「待補」/ `[TBD]`。visualizer 截圖和分工由組員做
-3. `cm_plain_*` 每項測完：`collect_result.sh <名>`、`proposal_metrics.py`、`one_per_box.py`，和 v2 做 `paired_stats.py`；jsonl 複製到 `raw/advanced/rollouts/`；更新 §12.28、報告 §4.4、README 表格
+1. 重新接上背景監測 (舊 session 的不會通知新的)：等 `train act_cm_plain_v1 exit` (也要抓鏈中斷、log 停住)，再等各個 `end cm_plain_*`
+2. `cm_plain_*` 每項測完：`collect_result.sh <名>` → jsonl 從 `outputs/rollout/fix/` 複製到 `notes/act/raw/advanced/rollouts/` → `proposal_metrics.py`、`one_per_box.py`，和 v2 做 `paired_stats.py` (先用 `compare_factors.py` 確認場景相同)
+3. 每次有新結果要改的地方：`report_figures.py` 重跑 (沒跑完的模型會自動略過)、experiment_log §12.28、`report_draft.md` 的 `[TBD]` (§3.2、§4.4 表格和失敗分析、loss 圖說)、`REPORT_GUIDE.md` 的「待補」、README 表格、本檔的結果表
 4. v1x 測完同樣處理，回答「v2 的改善是不是只因為多練 40k 步」
-5. 有結果就 commit，`git push advanced act:ACT_Eric`
+5. commit 後 `git push advanced act:ACT_Eric`
 
-**等組員回覆 (使用者 12-17 晚：先看組員要不要跑，不要自己開始)**：要不要用組員的 120 集資料集和環境，再訓練、測試一次 v2 的方法 (proposal 四項)。我建議做，才能和組員的 ACT / SmolVLA 同表比較。估訓練 8 小時 + 測試 2-3 小時，接在一般 ACT 對照之後、v1x 之前，12-18 傍晚完成。未驗證的風險：組員環境沒在我們電腦跑過；他們的示範可能沒有固定放置位置，same1 可能互卡；matcher 的相機常數要改。
+**等組員回覆 (使用者 12-17：看組員說要不要跑，不要自己開始，也不用再問)**：用組員的 120 集資料集和環境，再訓練、測試一次 v2 的方法 (proposal 四項)，才能和組員的 ACT / SmolVLA 同表比較。估訓練 8 小時 + 測試 2-3 小時。未驗證的風險：組員環境沒在我們電腦跑過；他們的示範可能沒有固定放置位置，same1 可能互卡；matcher 的相機常數要改；`--counterfactual` 要求每集等長且夾爪時間表相同。
+
+**組員自己做**：visualizer 截圖 (網址在 REPORT_GUIDE)、分工百分比。
 
 **馬上會踩到的陷阱**：
 - 訓練或 rollout 時不要另外開 sim；離線工具前加 `CUDA_VISIBLE_DEVICES=""`，CPU 用 `OMP_NUM_THREADS=4 nice`
-- 正在跑的 .sh 不要改；`train_act_match.py` 還會被 plain 和 v1x 讀到，改動要保持相容
+- 正在跑的 .sh 不要改；`train_act_match.py` 還會被 v1x 讀到，改動要保持相容
 - push 只推 `advanced` 的 `ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 有組員學號，不要 commit
+- 說某個東西沒上傳之前，先查 Hugging Face，不要只看本機記錄
 
 ## 計畫全貌
 
 ### 目標與時程
 - NYCU Physical AI 期末專題 (spec `docs/Course Project Spec.pdf` 在上一層目錄；Advanced 要求在 §2.2 Requirements 1-6，沒有成功率門檻)。**12-19 中午前大致完成並 push，組員開始寫報告**；報告 12-22 截止
 - 分工：最後的 report、SmolVLA 比較、海報由組員做；我們做 ACT 的實作，交出整理好的數據和講解。proposal 已通過審核
-- Entry 已完成：act_v6 + te k 0.01，4 seed 200/200 (§12.14)；權重 HF `Eric-Hong/act-toyblocks-entry`
+- Entry 已完成：act_v6 + te k 0.01，4 seed 200/200 (§12.14)；權重 HF `Eric-Hong/act-toyblocks-entry`，資料集 HF `Eric-Hong/toyblocks-collection-act-v6`
 
 ### 設定 (color matching) 的設計
 - 三種積木依序夾 (bridge → cylinder → triangle)，放進同色箱；箱 14 x 20 x 8 cm 三個並排；訓練 5 色 (紅藍綠黃紫)，新顏色 5 色 (橘青粉紅棕白)；任務文字固定；成功 = 箱內各邊縮 1 cm、低於箱口、60 秒內
@@ -60,8 +62,8 @@
 1. 環境、腳本示範、錄 180 集、驗證 ✔
 2. v1 訓練和四項測試 ✔ → v2 訓練和四項測試 ✔
 3. 一般 ACT 對照 ← 訓練中 → 四項測試 → v1x 訓練和兩項測試
-4. (等使用者決定) 在組員的資料集和環境上訓練、測試我們的方法
-5. 整理素材給組員、push ← 同步進行，12-19 中午前完成
+4. (等組員回覆) 在組員的資料集和環境上訓練、測試我們的方法
+5. 素材給組員 ✔ (已 push)；對照組成績補進去後再 push，12-19 中午前完成
 - 不做：120 集和 180 集比較 (時程)；「沒有同色箱」的測試 (模組一定會選一個箱子，列為限制)
 
 ### 講解時要守住的說法
@@ -85,7 +87,7 @@
 
 ### 工具與陷阱
 - `/c/pai/adv/sim.sh <log名> '<腳本與參數>'` 跑一次 Windows sim；`/c/pai/adv/pull.sh` 同步 Windows clone (要先 commit)；鏈的複本在 `notes/act/raw/advanced/`
-- 分析：`collect_result.sh`、`proposal_metrics.py`、`episodes_brief.py`、`one_per_box.py`、`paired_stats.py` (McNemar)、`compare_factors.py` (場景是否相同)、`report_photos.py` (照片圖)
+- 分析：`collect_result.sh`、`proposal_metrics.py`、`episodes_brief.py`、`one_per_box.py`、`paired_stats.py` (McNemar)、`compare_factors.py` (場景是否相同)、`report_photos.py` (照片圖)、`report_figures.py` (其他報告圖)
 - 不要加 `--headless`；reset 後前 2-18 步畫面有前一集殘影，讀顏色用第 20 步以後
 - `color_matcher.py` 的相機和積木位置常數 (`CM_*`) 必須和 env cfg 一致
 - 用 LeRobotDataset 解碼後再 fork DataLoader，要清 `_default_decoder_cache`

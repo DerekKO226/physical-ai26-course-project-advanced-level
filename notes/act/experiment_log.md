@@ -1686,3 +1686,4 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
   - Entry loss (1000 步平均)：act_v6 前 100k 步每一點都高於 act_v0 和 act_v1，成功率卻是 200/200 對 0/50、5/50
   - spec §7 要求用到的 HF 資料集公開連結；Entry 的 `toyblocks_v6_merged` (2.8 GB) 還沒上傳，等使用者同意
   - 更正：Entry 資料集 12-13 就已公開上傳，`Eric-Hong/toyblocks-collection-act-v6` (`288aa9f`)，使用者提醒後核對
+- `act_cm_plain_v1` 18:22 起變慢 (8.7 → 約 5.8 步/秒)：使用者的遊戲共用 GPU，不影響訓練結果，只影響完成時間
