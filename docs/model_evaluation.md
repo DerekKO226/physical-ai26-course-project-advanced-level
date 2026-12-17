@@ -19,9 +19,13 @@ distractor is a box whose color no block has. The training data has neither dist
 | `same_color_2` | 2 training colors, two blocks share one | One per block color, 1 distractor | The two blocks of one color in the same box |
 | `same_color_1` | 1 training color for all three blocks | One for the block color, 2 distractors | All three blocks in the same box |
 | `unmatched_1` | 3 different training colors | None for one block color, 1 distractor | The block without a box on the table, the others in their boxes |
-| `unmatched_3` | 2 training colors, two blocks share one | None for either color, 3 distractors | All three blocks on the table |
+| `unmatched_3` | 3 different training colors | None for any block color: the 2 other training colors and 1 OOD color, 3 distractors | All three blocks on the table |
 
 "On the table" means in no box and not held when the 60 s run out.
+
+**`unmatched_3` ran in its earlier design.** The models ran before commit `07b3032` changed the test. Then it gave the
+blocks 2 training colors, two blocks sharing one, and the boxes the 3 other training colors. Its results below are of
+that design. Its logs fail the spec check of the current test, which the models have not run yet.
 
 ## Models
 
@@ -54,8 +58,9 @@ python $COURSE_ROOT/scripts/rollout.py --task eval/color_matching_<setting>_eval
   faster per episode than 4. Each test took 23 to 29 minutes on one RTX 4090; all 12 took about 5 hours.
 - The report comes from `python scripts/eval_report.py outputs/eval/*.jsonl` (step 3 of evaluation.md).
 
-**Checks.** All 12 outcome logs pass the spec check of `eval/evaluation.ttl`: seed, time limit, 50 episodes, colors
-and even combinations. Their episode outcomes match the course's rollout logs in all 600 episodes.
+**Checks.** All 12 outcome logs passed the spec check of `eval/evaluation.ttl` at the time they were run: seed, time
+limit, 50 episodes, colors and even combinations. Their episode outcomes match the course's rollout logs in all 600
+episodes.
 
 ## Results
 
@@ -68,7 +73,7 @@ Success rate over 50 episodes, with the 95% Wilson interval:
 | `same_color_2` | 2.0% [0.4, 10.5] | 4.0% [1.1, 13.5] |
 | `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
 | `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
-| `unmatched_3` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+| `unmatched_3` (earlier design) | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
 
 The other metrics, as defined in [evaluation.md](evaluation.md#3-report):
 
