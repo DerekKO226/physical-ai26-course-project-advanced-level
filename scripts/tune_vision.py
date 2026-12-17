@@ -17,10 +17,7 @@ def fixed_processors(**kwargs):
     return processors(**kwargs)
 
 
-def visual_policy(*args, **kwargs):
-    model = factory(*args, **kwargs)
-    model.requires_grad_(False)
-    backbone = model.model.vlm_with_expert.get_vlm_model()
+def enable_visual_updates(backbone):
     # A 1e-5 step is easily lost in BF16. Keep visual parameters in FP32
     # during training and hand the original dtype back to the language stack.
     dtype = next(backbone.connector.parameters()).dtype
@@ -31,6 +28,12 @@ def visual_policy(*args, **kwargs):
                backbone.connector)
     for module in modules:
         module.requires_grad_(True)
+
+
+def visual_policy(*args, **kwargs):
+    model = factory(*args, **kwargs)
+    model.requires_grad_(False)
+    enable_visual_updates(model.model.vlm_with_expert.get_vlm_model())
     names = [n for n,p in model.named_parameters() if p.requires_grad]
     if not names or not all(".vision_model." in n or ".connector." in n for n in names):
         raise RuntimeError("Unexpected parameter selection")
