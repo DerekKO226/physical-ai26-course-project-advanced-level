@@ -1,5 +1,7 @@
 # Same-Color Block Sorting Without Color Names in the Instruction
 
+[中文研究報告：SmolVLA 實驗方法、結果與限制](report.md)
+
 Group 4, advanced level project. A single Franka arm in Isaac Sim puts three blocks into the boxes of the same color,
 while the task text names no color. This folder covers the **data collection** and the **evaluation tests** of the
 proposal: the task environment, the state machine that records every episode, a keyboard teleoperation script (not
