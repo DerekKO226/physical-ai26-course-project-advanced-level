@@ -4,91 +4,89 @@
 實驗結果寫進 [experiment_log.md](experiment_log.md) (只增不改，advanced 在 §12)；環境、指令、陷阱在 [runbook.md](runbook.md)。
 時間一律用臺灣時間報給使用者 (WSL 的 `date` 就是臺灣時間)。回覆用繁體中文，不用 em dash。
 
-## 最新 (2026-12-17 12:10，第 24 次對話結束)
+## 最新 (2026-12-17 18:20，第 25 次對話結束)
 
-**狀態**：使用者 03:09 去睡，原話「我要睡覺了，請你自動做下去」(push 除外)。proposal 設定的主模型 v1 訓練完，測試跑到一半；發現同色會失敗，改進版 v2 已排進鏈。細節 experiment_log §12.26-12.27。
+**狀態**：v2 四項正式測試完成，**seen 50、novel 48、same2 50、same1 50 (各 50 集)**，同色問題解決。資料集和 v2 已公開上傳 Hugging Face。使用者在線上 (離開模式已關)。細節 experiment_log §12.27-12.28。
 
 **這次做的**：
-- `matching_v1` 180/180 集錄完 (commit `30bc5a8`)，ontology 三軸都 met；靜止門檻 30 → 40 幀 (9 集懸停結尾停 32-39 幀，我決定的，seen 測試最長停 0.28 s，沒有卡住)
-- v1 (`act_cm_match_v1`，200k) 測試：**seen 50/50、novel 49/50**；same2 前 12 集 0/12 (還在跑)
-- 同色失敗的原因：已看的 4 集 matcher 全讀對，是 ACT 不照目標走，照「一箱一個」放
-- v2 = v1 + 40k 步，`--decouple 0.8 --counterfactual 0.5` (訓練時隨機換持有積木的目標，並換上真的走去那箱的示範動作)；單元測試和 CPU 3 步試跑通過，**效果還沒驗證**
-- 報告英文初稿 `notes/act/report_draft.md` (未完成處標 `[TBD]`)
+- v1 的 same2 1/50、same1 0/50 (matcher 全讀對，是 ACT 不照目標走)；v2 同場景配對贏 49:0、50:0
+- 對照 v1x 排進鏈；v1 / v2 的逐集 jsonl 放進 `notes/act/raw/advanced/rollouts/`；`store.py compare` 做完；README 最上面有 advanced 成績表
+- HF 公開：`Eric-Hong/toyblocks-color-matching-v1` (資料集)、`Eric-Hong/act-toyblocks-color-matching` (v2)，sha256 核對過
+- 組員的 advanced repo 有自己的環境、120 集資料集、六項測試，和我們的不同，成績不能直接比 (§12.28)
 
-**正在跑** (setsid，不要停；看 `pgrep -af '^/bin/bash /c/pai/adv/chain_cm'`)：
-1. `chain_cm_train.sh` (log `/c/pai/adv/chain_cm_train.log`)：v1 same2 (估 12:55)、same1 (估 14:00)。same1 一結束，下面的鏈會自動把它停掉，這是預期的
-2. `chain_cm_v2.sh` (log `/c/pai/adv/chain_cm_v2.log`，完成 = `chain_cm_v2 finished`)：v2 訓練 (估 14:00-15:30，log `outputs/train_act_cm_match_v2.log`) → `cm_match2_{same2,same1}_s7` 各 12 集 → `cm_match2_{seen,novel,same2,same1}_s42` (估 18:30) → 對照 `act_cm_plain_v1` 200k (估 12-18 01:00) → `cm_plain_*_s42` (估 04:00-05:30)
+**正在跑** (setsid，不要停；`pgrep -af '^/bin/bash /c/pai/adv/chain_cm'` 應有兩條)：
+1. `chain_cm_v2.sh` (log `/c/pai/adv/chain_cm_v2.log`，完成 = `chain_cm_v2 finished`)：一般 ACT 對照 `act_cm_plain_v1` 訓練中 (17:52 開始，200k，估 00:20-00:45，log `outputs/train_act_cm_plain_v1.log`) → `cm_plain_{seen,novel,same2,same1}_s42` (估 12-18 03:00-04:30)
+2. `chain_cm_v1x.sh` (log `/c/pai/adv/chain_cm_v1x.log`，完成 = `chain_cm_v1x finished`)：等上一條結束 → `act_cm_match_v1x` 40k 步 (約 80 分) → `cm_match1x_{same2,same1}_s42` (估 12-18 08:00 左右)
 
 **接下來**：
-1. 重新接上背景監測 (舊 session 的等待不會通知新的)：`until grep -q 'end <名>' <鏈 log> || 鏈不在; do sleep 20; done`，用 run_in_background
-2. 每組測試完：`notes/act/raw/advanced/collect_result.sh <名>` → `proposal_metrics.py` (報告表格) → `episodes_brief.py` (每集 目標 / matcher / 放置)；寫進 experiment_log §12.27 和報告 §4.4
-3. v2 有 10k / 20k 存檔時，用 CPU 跑 `target_obedience.py <存檔>/pretrained_model 8` (約 4 分鐘)，看「held block shares its box」照目標走的比例有沒有從 64 / 53 / 36% 明顯上升；開發場景 seed 7 再確認一次
-4. v2 同色仍失敗：先看是哪個積木、走去哪裡，再決定加長訓練或調高比例；seen / novel 若退步也要記錄
-5. 對照組完成後逐集配對比較 (`paired_stats.py`)；`store.py compare`；報告補 v2、圖和 `[TBD]`
+1. 重新接上背景監測 (舊 session 的不會通知新的)：等 `train act_cm_plain_v1 exit`，再等各個 `end cm_plain_*`
+2. 等待時整理給組員的素材 (組員寫 report，我們給數據和講解，不用修文字)：重現步驟 (錄製 → 驗證 → `add_sorting_target_state.py` → 訓練 → te 設定 → 測試；指令在 `chain_cm_record.sh`、`chain_cm_train.sh`、`chain_cm_v2.sh`)、檢查表、架構圖、訓練曲線 (畫圖前先讀 dataviz skill)、報告的 `[TBD]`
+3. `cm_plain_*` 每項測完：`collect_result.sh <名>`、`proposal_metrics.py`、`one_per_box.py`，和 v2 做 `paired_stats.py`；jsonl 複製到 `raw/advanced/rollouts/`；更新 §12.28、報告 §4.4、README 表格
+4. v1x 測完同樣處理，回答「v2 的改善是不是只因為多練 40k 步」
+5. 有結果就 commit，`git push advanced act:ACT_Eric`
 
-**要使用者決定的**：要不要 push。另外要告訴使用者：門檻放寬、加做 v2 讓整體晚約 4-5 小時 (仍早於 12-19 中午)。
+**要使用者決定的 (已問兩次，還沒回答，不要自己開始)**：要不要用組員的 120 集資料集和環境，再訓練、測試一次 v2 的方法 (proposal 四項)。我建議做，才能和組員的 ACT / SmolVLA 同表比較。估訓練 8 小時 + 測試 2-3 小時，接在一般 ACT 對照之後、v1x 之前，12-18 傍晚完成。未驗證的風險：組員環境沒在我們電腦跑過；他們的示範可能沒有固定放置位置，same1 可能互卡；matcher 的相機常數要改。
 
 **馬上會踩到的陷阱**：
 - 訓練或 rollout 時不要另外開 sim；離線工具前加 `CUDA_VISIBLE_DEVICES=""`，CPU 用 `OMP_NUM_THREADS=4 nice`
-- 正在跑的 .sh 不要改；`train_act_match.py` 之後還會被 v2 和對照組讀到，改動要保持相容
-- v2 是看到 seed 42 same2 失敗才做的，v2 的 seed 42 同色成績不是盲測，報告要寫明；v1 結果照實保留
+- 正在跑的 .sh 不要改；`train_act_match.py` 還會被 plain 和 v1x 讀到，改動要保持相容
+- push 只推 `advanced` 的 `ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 有組員學號，不要 commit
 
 ## 計畫全貌
 
 ### 目標與時程
-- NYCU Physical AI 期末專題 (spec `docs/Course Project Spec.pdf` 在上一層目錄；評分 §6：Advanced 沒有成功率門檻，看設計、分析、失敗案例、限制、可重現性)。12-19 中午大致做完；報告 12-22 截止，英文 ≤ 15 頁，結構照 §6.3。我們負責 ACT，組員的事和 SmolVLA 不用管
-- Entry 已完成：act_v6 + te k 0.01，4 seed 200/200 (experiment_log §12.14)；權重 HF `Eric-Hong/act-toyblocks-entry`
-- Advanced 要求：spec §2.2 Requirements 1-6；每個資料集和 checkpoint 要記 commit hash
+- NYCU Physical AI 期末專題 (spec `docs/Course Project Spec.pdf` 在上一層目錄；Advanced 要求在 §2.2 Requirements 1-6，沒有成功率門檻)。**12-19 中午前大致完成並 push，組員開始寫報告**；報告 12-22 截止
+- 分工：最後的 report、SmolVLA 比較、海報由組員做；我們做 ACT 的實作，交出整理好的數據和講解。proposal 已通過審核
+- Entry 已完成：act_v6 + te k 0.01，4 seed 200/200 (§12.14)；權重 HF `Eric-Hong/act-toyblocks-entry`
 
-### 新設定 (color matching) 的設計
+### 設定 (color matching) 的設計
 - 三種積木依序夾 (bridge → cylinder → triangle)，放進同色箱；箱 14 x 20 x 8 cm 三個並排；訓練 5 色 (紅藍綠黃紫)，新顏色 5 色 (橘青粉紅棕白)；任務文字固定；成功 = 箱內各邊縮 1 cm、低於箱口、60 秒內
-- 180 集 = 60 種配色 x 3，箱子位置平衡 (`tasks/toy_blocks_color_matching/matching.py`)
-- 和 proposal 不同處 (報告要寫)：沒有 10% 遙控；180 集一次錄完，沒有第二輪；積木區距基座 56-66 cm (proposal 50-65，太近手掌會撞箱緣)；每種形狀在箱內有固定位置
-- 測試 (proposal §6)：seen / novel / same2 (2 個同色) / same1 (3 個同色)，各 50 集、seed 42、4 env、te k 0.01；成功率附 Wilson CI，分開報配對正確率和放置完成率。proposal 目標：分布內最佳模型 50%
+- 180 集 = 60 種配色 x 3，箱子位置平衡，每集三個目標都不同 (`tasks/toy_blocks_color_matching/matching.py`)；驗證三軸都 met (§12.26)
+- 和 proposal 不同處 (報告 §2.3 有表)：沒有遙控、沒有第二輪、沒切 90/10、積木區距基座 56-66 cm、每種形狀在箱內有固定位置；靜止門檻 30 → 40 幀
+- 測試 (proposal §6)：seen / novel / same2 / same1，各 50 集、seed 42、4 env、te k 0.01；附 Wilson CI，分開報配對正確率和放置完成率。proposal 目標：分布內 50%
 
-| 組 | 在測什麼 | 狀態 |
+| 組 | 在測什麼 | 結果 (seen / novel / same2 / same1，各 50 集) |
 |---|---|---|
-| act_cm_match_v1 | 結構化端到端 ACT：BlockMatcher 逐積木選箱 + ACT，從頭訓練，動作 + 配對 loss | 訓練完；seen 50、novel 49 (各 50 集)；same2 / same1 測試中 |
-| act_cm_match_v2 | v1 + 40k 步，訓練方法加反事實目標；差別 = ACT 有沒有學會只聽持有積木自己的目標 | 排在 v1 same1 後 |
-| act_cm_plain_v1 | 一般 ACT，同資料、同增強、同步數；差別只有配對結構 | 排在 v2 測試後 |
+| act_cm_match_v1 | BlockMatcher 逐積木選箱 + ACT，從頭訓練 200k | 50 / 49 / 1 / 0 |
+| **act_cm_match_v2** (主模型，定案) | v1 + 40k 步，`--decouple 0.8 --counterfactual 0.5`：ACT 只聽手上積木自己的目標 | **50 / 48 / 50 / 50** |
+| act_cm_plain_v1 | 一般 ACT，同資料、同增強、200k；差別只有配對結構 | 訓練中 |
+| act_cm_match_v1x | v1 + 40k 步，不加 v2 的兩個改動；排除「只是多練」 | 排隊中 (只測 same2 / same1) |
 
-- 三組都用 `random_recolor` (80% 樣本，整張影像同一個色相旋轉)。報告要寫：新顏色 = 示範沒出現過，不是像素上沒看過類似色相；BlockMatcher 有固定視窗的空間先驗
+- 數字出處：`notes/act/raw/advanced/rollouts/cm_match{,2}_*_s42.jsonl`，用 `proposal_metrics.py` 重算；v2 開發檢查 seed 7 same2 / same1 各 12/12
+- matcher 四項全對的集數 v1、v2 都是 50 / 48 / 50 / 50；novel 的錯都是白色積木 (ep 8、16)，不為此調模型
+- 離線照目標走的比例 (持有積木和別人同箱)：v1 64 / 53 / 36%，v2 10k 步時 135/135 三種都是 (`target_obedience.py`，訓練集畫面)
 
 ### 流程 (← 現在位置)
-1. 環境、腳本示範、驗證 ✔
-2. 錄 180 集 ✔
-3. 資料檢查 + ontology 驗證 ✔ → v1 訓練 ✔ → 4 種測試 ← 進行中 (same2)
-3b. v2 訓練 (同色失敗的改進) → seed 7 小測 → 4 種測試
-4. 對照組訓練 → 4 種測試
-5. 有餘裕才做：120 集和 180 集比較 (proposal 的資料迭代)；失敗分類 (抓取 / 掉落 / 選錯箱 / 偏差 / 逾時)
-6. 報告 (訓練時同步寫)
+1. 環境、腳本示範、錄 180 集、驗證 ✔
+2. v1 訓練和四項測試 ✔ → v2 訓練和四項測試 ✔
+3. 一般 ACT 對照 ← 訓練中 → 四項測試 → v1x 訓練和兩項測試
+4. (等使用者決定) 在組員的資料集和環境上訓練、測試我們的方法
+5. 整理素材給組員、push ← 同步進行，12-19 中午前完成
+- 不做：120 集和 180 集比較 (時程)；「沒有同色箱」的測試 (模組一定會選一個箱子，列為限制)
+
+### 講解時要守住的說法
+- v2 是看到 v1 在 seed 42 same2 失敗後才設計，同色成績不是盲測；兩個改動沒有分開測；一個訓練 seed
+- 可以說「沒有錄任何同色示範、沒看過同色畫面」；不能說「訓練時沒有同箱的目標」：反事實增強會改出同箱的目標數值，動作換自別集
+- v1 的失敗不是單純「一箱一個」：same2 42/49 是，same1 只有 15/41；準確說法是示範沒出現過的目標組合，ACT 不照各積木自己的目標走
+- 選箱模組：固定視窗是空間先驗、訓練用顏色標籤、開頭第 20-40 步讀一次後固定；新顏色 = 示範沒出現過，不是像素上沒看過類似色相
+- 不說 ACT 完全沒學到顏色，不說已證明 causal confusion
+
+### 組員的 advanced repo (不同環境，不能直接比；§12.28)
+- 資料集 `taica-physical-ai-2026fw/toy-blocks-color-matching-01` (120 集)，本機看 `git show adv/<分支>:<檔>` (remote-tracking `adv/*`)
+- in / ood / same2 / same1：一般 ACT 46 / 34 / 2 / 0%；SmolVLA 36 / 16 / 4 / 0%；SmolVLA + RGB 選箱 + 放置修正 49 / 49 / 49 / 49 (各 50 集，分支 `smolVLA_advance`)
 
 ### 舊設定 (color sorting，6 色、13 cm 箱) 的結果，報告的基本難度 (jsonl 在 `outputs/rollout/fix/`，50 集)
-| 模型 | seen s42 | heldout s42 | s123 |
-|---|---|---|---|
-| act_cs_v1 (端到端) | 12 | 9 | - |
-| act_csp_v1 (端到端，成對資料) | 17 | 13 | seen 17 |
-| act_csp_aux_v2 (加輔助 loss) | 17 | 12 | - |
-| **act_match_ft_v1** (結構化端到端) | **50** | - | seen **50**、heldout **50** |
-| Visual-CST v1 (手寫辨色 + ACT) | 46 | 43 | - |
-| act_cst_v1 (給真值目標，上限) | 50 | 50 | - |
-
-- 反事實 (60 集)：csp 22、aux2 23、Visual-CST 57 (§12.18、§12.21)
-- 發現：動作沒問題，一般 ACT 背場景、比不出顏色；缺的是配對結構，不是影像骨幹 (§12.21-12.22)；舊 matcher 對三角形用排除法，同色會錯 (離線 35%，§12.24)
-- 用語：不說 ACT 完全沒學到顏色，不說已證明 causal confusion；match_ft 從真值目標策略微調、有固定區域先驗；seed 42 在舊設定是開發 seed
+- seen s42：端到端 ACT 12、成對資料 17、加輔助 loss 17、手寫辨色 + ACT 46、**結構化 act_match_ft_v1 50** (s123 seen 50 / heldout 50)、給真值目標 50 (§12.14、12.18、12.24)
+- 發現：動作沒問題，一般 ACT 比不出顏色，缺的是配對結構，不是影像骨幹 (§12.21-12.22)
 
 ### 決定 (仍有效)
-- 使用者睡覺或離開時授權全自動；GPU 不要閒置；push 要先問；commit 不加 co-author
-- 報告不處理組員整合；一次只改一個變因
+- 2026-12-17：`ACT-Eric` (舊 repo) 維持現狀不退回；之後推新 repo `advanced` 的 `ACT_Eric`；HF 上傳已同意並完成
+- commit 不加 co-author；一次只改一個變因；GPU 不要閒置
 
-### 工具與指令
+### 工具與陷阱
 - `/c/pai/adv/sim.sh <log名> '<腳本與參數>'` 跑一次 Windows sim；`/c/pai/adv/pull.sh` 同步 Windows clone (要先 commit)；鏈的複本在 `notes/act/raw/advanced/`
-- 開發影像重錄：`/c/pai/adv/sim.sh cap_same1 'scripts\advanced\preview_color_sorting.py --task eval/toy_blocks_color_matching_same1_eval.py --num_envs 1 --rounds 60 --settle_steps 25 --seed 7 --enable_cameras --device cuda --npz outputs/cm_dev/same1.npz'`
-- 分析：`collect_result.sh`、`paired_stats.py` (McNemar)、`sorting_breakdown.py`、`check_sorting.py --matching`
-
-### 陷阱
-- 不要改正在跑的 .sh；不要加 `--headless`；離線工具前加 `CUDA_VISIBLE_DEVICES=""`
-- reset 後前 2-18 步畫面有前一集殘影，讀顏色用第 20 步以後
-- `color_matcher.py` 的相機和積木位置常數 (`CM_*`) 必須和 env cfg 一致，改一邊要改另一邊
+- 分析：`collect_result.sh`、`proposal_metrics.py`、`episodes_brief.py`、`one_per_box.py`、`paired_stats.py` (McNemar)、`compare_factors.py` (場景是否相同)、`report_photos.py` (照片圖)
+- 不要加 `--headless`；reset 後前 2-18 步畫面有前一集殘影，讀顏色用第 20 步以後
+- `color_matcher.py` 的相機和積木位置常數 (`CM_*`) 必須和 env cfg 一致
 - 用 LeRobotDataset 解碼後再 fork DataLoader，要清 `_default_decoder_cache`
-- matcher / checkpoint 在 outputs/ (不進 git)；本機有未 push 的 commit (9bedad3 起)
+- checkpoint、資料集、stores 不進 git
