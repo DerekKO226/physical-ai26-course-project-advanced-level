@@ -241,12 +241,13 @@ def _inside_bin(env, block: str, bin_index: torch.Tensor, x_range, y_range, z_ra
     return ok
 
 
+OUTER_WALL = 0.015  # m from the x and y ranges of success to the outside of a bin: 1 cm margin and 0.5 cm wall
 TABLE_REST_HEIGHT = 0.05  # m above the bins' floor: the block centers rest at most 0.024 above the table
 
 
 def blocks_in_bins(env, x_range, y_range, z_range) -> torch.Tensor:
     """``(num_envs, num_blocks)`` bool: each block lies where it belongs: inside the bin of its own color, or, when no
-    bin has its color (target -1), in no bin and not lifted."""
+    bin has its color (target -1), outside the outer walls of every bin and not lifted."""
     target = getattr(env, "sorting_target_bin", None)
     if target is None:
         target = torch.arange(len(BLOCK_NAMES), device=env.device).repeat(env.num_envs, 1)
@@ -259,7 +260,8 @@ def blocks_in_bins(env, x_range, y_range, z_range) -> torch.Tensor:
         return inside
     floor = env.scene[BIN_NAMES[0]].data.root_pos_w[:, 2]
     height = torch.stack([env.scene[b].data.root_pos_w[:, 2] - floor for b in BLOCK_NAMES], dim=1)
-    left = (block_bins(env, x_range, y_range, z_range) < 0) & (height.abs() < TABLE_REST_HEIGHT)
+    x_outer, y_outer = ((low - OUTER_WALL, high + OUTER_WALL) for low, high in (x_range, y_range))
+    left = (block_bins(env, x_outer, y_outer, z_range) < 0) & (height.abs() < TABLE_REST_HEIGHT)
     return torch.where(no_bin, left, inside)
 
 

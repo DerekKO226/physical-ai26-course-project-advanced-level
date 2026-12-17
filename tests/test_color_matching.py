@@ -129,5 +129,10 @@ def test_success_with_a_block_that_has_no_box(matching):
     r = {"x_range": (-0.1, 0.1), "y_range": (-0.1, 0.1), "z_range": (0.0, 0.1)}
     assert sorting.all_blocks_sorted(env, **r).tolist() == [True, False, False, False, False]
     assert sorting.blocks_in_bins(env, **r)[3].tolist() == [True, True, True]
+    # against a wall: outside the range of success, still within the outer walls; on the table just outside them
+    scene["bridge"].data.root_pos_w[0] = torch.tensor([2.11, 0.0, 0.03])
+    assert sorting.all_blocks_sorted(env, **r).tolist() == [False] * n
+    scene["bridge"].data.root_pos_w[0] = torch.tensor([2.12, 0.0, 0.02])
+    assert sorting.all_blocks_sorted(env, **r)[0]
     env.sorting_target_bin = torch.tensor([[2, 1, 0]] * n)  # every block has a box: no waiting for the end
     assert sorting.all_blocks_sorted(env, **r).tolist() == [False, True, False, False, False]

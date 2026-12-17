@@ -19,7 +19,7 @@ def wilson(k, n, z=1.96):
 
 def kind(p, b):
     if p["target_bin"][b] is None:
-        return "in a box, has none" if p["placed_in"][b] else None if p["objects_in_box"][b] else "held, has no box"
+        return "in a box, has none" if p["placed_in"][b] else None if p["objects_in_box"][b] else "held or at a box wall, has no box"
     if p["placed_in"][b] == p["target_bin"][b]:
         return None
     if p["placed_in"][b] is not None:
