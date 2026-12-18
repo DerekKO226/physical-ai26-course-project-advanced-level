@@ -195,6 +195,16 @@ parser.add_argument(
     ),
 )
 parser.add_argument(
+    "--hold_start_steps",
+    type=int,
+    default=0,
+    help=(
+        "Hold the arm where it is (gripper open) for the first N steps of every round without running the policy,"
+        " then reset the policy: its first input is a fresh frame, not the previous episode's last frame that the"
+        " cameras still show for a few steps after a reset. The color matcher still reads every step. 0: off."
+    ),
+)
+parser.add_argument(
     "--visual_debug_dir",
     default=None,
     help=(
@@ -1568,6 +1578,7 @@ def main():
         if video is not None:
             video.start_round(episodes_done, batch)
 
+        round_step = 0
         while simulation_app.is_running():
             with torch.inference_mode():
                 if controller.reset_state:
@@ -1591,13 +1602,20 @@ def main():
                 policy_obs_dict = preprocess_obs_dict(
                     obs_dict["policy"], language_instruction, extra_state(obs_dict["policy"])
                 )
-                actions = policy.get_action(policy_obs_dict).to(env.device)
+                if round_step < args_cli.hold_start_steps:
+                    joint_pos = policy_obs_dict["joint_pos"].to(env.device)
+                    actions = torch.cat([joint_pos[:, :7], torch.ones_like(joint_pos[:, :1])], dim=-1)
+                else:
+                    if round_step == args_cli.hold_start_steps > 0:
+                        policy.reset()
+                    actions = policy.get_action(policy_obs_dict).to(env.device)
+                round_step += 1
                 if render_on_demand > 0:
                     # The next inference reads the observation of the env.step that leaves the queue empty: render
                     # that step and the render_on_demand - 1 steps before it.
                     env.cfg.sim.render_interval = 1 if policy.queued_actions < render_on_demand else NO_RENDER_INTERVAL
                 if trace is not None:
-                    trace.record(~done_mask, policy.last_new_chunk, actions, policy_obs_dict)
+                    trace.record(~done_mask, getattr(policy, "last_new_chunk", False), actions, policy_obs_dict)
                 if video is not None:
                     video.record(~done_mask, policy_obs_dict)
                 obs_dict, _, reset_terminated, reset_time_outs, _ = env.step(actions)
