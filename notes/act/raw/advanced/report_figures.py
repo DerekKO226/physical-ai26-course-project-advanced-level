@@ -119,7 +119,7 @@ def fig_results():
         for i, j in enumerate(here):
             k, x = got[j, t], g + (i - (len(here) - 1) / 2) * w
             lo, hi = wilson(k, 50)
-            ax.bar(x, k * 2, w * 0.92, color=MODELS[j][1], label=MODELS[j][0] if t == next(u for u, _ in tests if (j, u) in got) else None)
+            ax.bar(x, k * 2, w * 0.92, color=MODELS[j][1])
             ax.plot([x, x], [lo, hi], color=INK, lw=1)
             ax.text(x, hi + 2, f"{k * 2}", ha="center", va="bottom", fontsize=9)
     ax.set_xticks(range(4), [n for _, n in tests])
@@ -127,7 +127,8 @@ def fig_results():
     ax.set_ylim(0, 112); ax.set_yticks([0, 25, 50, 75, 100]); ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.set_ylabel("success rate (%)")
-    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=len(jobs), labelcolor=INK, columnspacing=1.5)
+    handles = [Rectangle((0, 0), 1, 1, color=MODELS[j][1]) for j in jobs]  # in the order of the bars
+    ax.legend(handles, [MODELS[j][0] for j in jobs], frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=len(jobs), labelcolor=INK, columnspacing=1.5)
     save(fig, "results.png")
 
 

@@ -58,7 +58,7 @@
 | act_cm_match_v1 | BlockMatcher 逐積木選箱 + ACT，從頭訓練 200k | 50 / 49 / 1 / 0 |
 | **act_cm_match_v2** (主模型，定案) | v1 + 40k 步，`--decouple 0.8 --counterfactual 0.5`：ACT 只聽手上積木自己的目標 | **50 / 48 / 50 / 50** |
 | act_cm_plain_v1 | 一般 ACT，同資料、同增強、200k；差別只有配對結構 | **39 / 34 / 0 / 0** (§12.28) |
-| act_cm_match_v1x | v1 + 40k 步，不加 v2 的兩個改動；排除「只是多練」 | same2 **0** / same1 測試中 |
+| act_cm_match_v1x | v1 + 40k 步，不加 v2 的兩個改動；排除「只是多練」 | same2 **0** / same1 **0** |
 | act_cm_match_v3 | v2 + 40k 步，加 96 集「跳過沒有同色箱的積木」示範，選箱多一個「都不對」；測 unmatched 兩項，並重測四項看有沒有退步 | 排隊中 (§12.29) |
 
 - 數字出處：`notes/act/raw/advanced/rollouts/cm_match{,2}_*_s42.jsonl`，用 `proposal_metrics.py` 重算；v2 開發檢查 seed 7 same2 / same1 各 12/12

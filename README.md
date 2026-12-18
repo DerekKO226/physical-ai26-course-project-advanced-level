@@ -13,7 +13,7 @@ Three blocks, three boxes of different colors, one fixed instruction: put each b
 | **`act_cm_match_v2`: v1 + counterfactual targets in training** | **50/50** | **48/50** | **50/50** | **50/50** |
 | `act_cm_plain_v1`: plain ACT (control) | 39/50 | 34/50 | 0/50 | 0/50 |
 
-- v2 was designed after v1 failed on the same-color test, so its same-color results are not a blind test. Its 40k extra training steps alone do not explain the gain: `act_cm_match_v1x` (v1 + the same 40k steps, no counterfactual targets) solved 0/50 on same2 (same1 running).
+- v2 was designed after v1 failed on the same-color test, so its same-color results are not a blind test. Its 40k extra training steps alone do not explain the gain: `act_cm_match_v1x` (v1 + the same 40k steps, no counterfactual targets) solved 0/50 on same2 and 0/50 on same1.
 - Report draft in English (methods, results, failures, limitations; open items are marked `[TBD]`): [notes/act/report_draft.md](notes/act/report_draft.md)
 - Writing the report? Start with [notes/act/REPORT_GUIDE.md](notes/act/REPORT_GUIDE.md) (Chinese: which figure and number belongs where, how to explain it). Commands to reproduce everything: [notes/act/REPRODUCE_advanced.md](notes/act/REPRODUCE_advanced.md)
 - Per-episode logs: `notes/act/raw/advanced/rollouts/`; table: `python3 notes/act/raw/advanced/proposal_metrics.py notes/act/raw/advanced/rollouts/*_s42.jsonl`
