@@ -4,19 +4,23 @@
 實驗結果寫進 [experiment_log.md](experiment_log.md) (只增不改，advanced 在 §12)；環境、指令、陷阱在 [runbook.md](runbook.md)。
 時間一律用臺灣時間報給使用者 (WSL 的 `date` 就是臺灣時間)。回覆用繁體中文，不用 em dash。
 
-## 最新 (2026-12-18 19:05，第 30 次對話)
+## 最新 (2026-12-18 21:45，第 30 次對話結束；**研究已結束**)
 
-**這次**：v2 seed 123 (沒用過的場景) 四項都 50/50 (§12.30)。v3b 開發檢查沒過 (第 2、3 輪 same2 2/8、unmatched1 0/8 整集不動；unmatched3 9/12 是手臂沒動湊出來的，不算，§12.29)。使用者 18:55 決定：**unmatched 不再研究，v3c 取消**，v3 / v3b 寫成限制；但 v2 的 unmatched1 / unmatched3 (seed 42) 照跑，「就算知道是 0 也要有真實數據」。`chain_1218e`、`chain_1218f` 已停。
+**使用者決定 (12-18 21:40)**：v2 unmatched 跑完、數據整理 push 後，ACT 的研究結束。不要再排訓練或測試；之後若有新的要求，先問使用者。
 
-**正在跑**：`chain_1218g.sh` (背景；log `/c/pai/adv/chain_1218g.log`；複本 `notes/act/raw/advanced/`；執行的是 `/tmp/claude-1000/s/005063866197/scratchpad/` 的副本)：`cm_match2_unmatched1_s42` -> `cm_match2_unmatched3_s42` -> `chain_1218g finished` (約 21:00)。`pgrep -af chain_1218g` 看在不在。
+**最終數據 (都已 push 到 `ACT_Eric`)**：
+- v2 (主模型) seed 42：seen / novel / same2 / same1 = 50 / 48 / 50 / 50；seed 123 (沒用過的場景) 四項都 50/50 (§12.30)
+- v2 unmatched1 / unmatched3 (seed 42)：0/50、0/50。手臂正常動，沒有同色箱的積木全部被放進某個箱子，多半是選箱模組指的相近顏色箱 (§12.30)；寫在 `report_draft.md` 的 Limitations
+- v3 / v3b (想讓積木留在桌上) 沒做成：從靜止起始姿勢不動、不照「目標全 0」跳過 (§12.29)；v3c 取消
+- 對照：v1 50/49/1/0、v1x -/-/0/0、一般 ACT 39/34/0/0 (都是 seed 42)
 
-**接下來**：
-1. 每項出來：`raw/advanced/collect_result.sh cm_match2_unmatched1_s42` (sorting_breakdown 會因為目標箱是 None 報錯，看下面的逐集列表就好)，看沒有同色箱的積木被放到哪、選箱模組有沒有答「沒有箱子」以外的；寫進 §12.30，jsonl 複本放 `raw/advanced/rollouts/`，更新 `report_draft.md` (seed 123 那句後面或限制段)、`REPORT_GUIDE.md`，push，報告使用者
-2. 之後沒有排定的訓練或測試；新的實驗先問使用者
+**報告素材**：`REPORT_GUIDE.md` (21:45 更新，最終版)、`report_draft.md`、`REPRODUCE_advanced.md`；圖 `notes/act/figures/` (results.png 只畫 seed 42 四項，新結果不影響)
 
-**要使用者決定**：組員資料集上的測試 (看組員回覆)
+**沒有在跑的東西**。`chain_1218e/f/g` 都已結束或停掉。
 
-**陷阱**：push 只推 `git push advanced act:ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 不要 commit。GPU 不能訓練和 rollout 同時跑。
+**可能還會被問到**：組員資料集上的測試 (看組員回覆)；講解時守住下面「講解時要守住的說法」
+
+**陷阱**：push 只推 `git push advanced act:ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 不要 commit。
 
 ## 計畫全貌
 
@@ -41,10 +45,10 @@
 - 出處：`notes/act/raw/advanced/rollouts/cm_*.jsonl`，`proposal_metrics.py` 重算；McNemar `paired_stats.py`
 - 重點 (§12.28)：一般 ACT 600 個積木全進箱，127 集失敗全是放錯箱；v1、v1x、一般 ACT 在同色都把積木分到不同箱子；v1x loss 最低 (0.0234) 卻 0/50
 
-### 流程 (<- 現在位置)
+### 流程 (已結束)
 1. 環境、示範、v1、v2、一般 ACT 對照、v1x ✔ (已 push)
 2. v3 ✔、v3b ✔ 開發檢查沒過 -> 12-18 18:55 使用者決定停止 (寫成限制)
-3. (a) v2 seed 123 四項 ✔ (都 50/50) -> **v2 unmatched1/3 seed 42 <- 現在** -> 寫 §12.30、更新報告素材
+3. (a) v2 seed 123 四項 ✔ (都 50/50)、v2 unmatched1/3 seed 42 ✔ (0/50、0/50)、§12.30 與報告素材 ✔ -> **研究結束 (12-18 21:40)**
 4. (等組員回覆) 在組員的資料集和環境上測
 - 取消 (12-18 使用者同意)：(b) 兩個改動分開測、(c)(d) 換訓練 seed、120 vs 180 集比較，都寫成限制
 
