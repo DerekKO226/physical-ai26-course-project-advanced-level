@@ -31,6 +31,7 @@ exec 9>>"$HOME/pai_jobs/.gpu0_launch.lock"
 flock -w 900 9
 case "${EVAL_STAGE:-all}" in
   screening) settings=(id) ;;
+  repeated) settings=(one two) ;;
   generalization) settings=(ood two one) ;;
   diagnostics) settings=(unmatched_1 unmatched_3) ;;
   all) settings=(id ood two one unmatched_1 unmatched_3) ;;

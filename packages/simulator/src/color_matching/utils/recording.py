@@ -62,6 +62,12 @@ class RecordingSession:
                     queue.maxsize = 128
 
         self.env.planner = CollectionPlanner(self.seed, EPISODES_PER_CASE[args.round], recorded)
+        if getattr(args, "shared_box_training", False):
+            from color_matching.planner import SharedBoxPlanner
+            if args.repo_id != "local/repeated24" or method != "state_machine":
+                raise ValueError("Use a dedicated local/repeated24 state-machine dataset")
+            self.env.planner = SharedBoxPlanner(self.seed, recorded)
+            self.env.shared_box_training = True
         self.total = len(recorded)
         self.saved = 0
         self.started = time.monotonic()

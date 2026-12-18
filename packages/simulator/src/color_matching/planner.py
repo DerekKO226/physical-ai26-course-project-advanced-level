@@ -101,6 +101,42 @@ class CollectionPlanner:
         return tuple(ref - BLOCK_RANGE + (i + self._rng.random()) * size for i, ref in zip(cell, BLOCK_REFERENCE_XY[block]))
 
 
+class SharedBoxPlanner(CollectionPlanner):
+    """Supervised extension only. Never used by the evaluation environment."""
+
+    def __init__(self, seed, recorded=()):
+        super().__init__(seed, 0, recorded)
+        palette = list(TRAIN_COLORS)
+        self._rng.shuffle(palette)
+        layouts = []
+        for i in range(12):
+            match, alternate, distractor = (palette[(i+j) % 5] for j in range(3))
+            slot = i % 3
+            boxes = [alternate, distractor]
+            if i % 2:
+                boxes.reverse()
+            boxes.insert(slot, match)
+            pair = [match] * 3
+            pair[(i // 3) % 3] = alternate
+            layouts.extend([((match,) * 3, tuple(boxes)), (tuple(pair), tuple(boxes))])
+        for e in recorded:
+            layouts.remove((e.block_colors, e.box_colors))
+        self._queue = layouts
+        self._rng.shuffle(self._queue)
+
+    def next(self):
+        if not self._queue:
+            return super().next()
+        blocks, boxes = self._queue.pop()
+        plan = EpisodePlan(blocks, boxes, tuple(self._sample_xy(b) for b in BLOCKS))
+        plan.validate_collection()
+        return plan
+
+    def retry(self, plan):
+        if plan.needed:
+            self._queue.insert(0, (plan.block_colors, plan.box_colors))
+
+
 def read_recorded_episodes(dataset_root: Path) -> list[RecordedEpisode]:
     """The block colors and start positions of every episode in a LeRobot v3 dataset (first frames)."""
     import pandas as pd

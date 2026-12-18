@@ -45,3 +45,14 @@ def test_full_factorial_after_retry():
     assert len({(p.block_colors, p.box_colors) for p in plans}) == 360
     assert all(sorted(p.block_colors) == sorted(p.box_colors) for p in plans)
     assert not planner.remaining
+
+
+def test_shared_box_training():
+    from collections import Counter
+    from color_matching.planner import SharedBoxPlanner
+    planner = SharedBoxPlanner(137)
+    planner.retry(planner.next())
+    plans = [planner.next() for _ in range(24)]
+    assert not planner.remaining and not planner.next().needed
+    assert len({(p.block_colors, p.box_colors) for p in plans}) == 24
+    assert Counter(len(set(p.block_colors)) for p in plans) == {1: 12, 2: 12}
