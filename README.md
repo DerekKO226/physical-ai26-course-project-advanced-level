@@ -47,7 +47,7 @@ hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01 --repo-type da
 | `same_color_2` | Two blocks share a color; 1 distractor box |
 | `same_color_1` | All three blocks share a color; 2 distractor boxes |
 | `unmatched_1` | One block has no box of its color and belongs on the table |
-| `unmatched_3` | No block has a box of its color; all belong on the table |
+| `unmatched_3` | 3 training colors and no box of any of them (the 2 other training colors and 1 OOD color); all belong on the table |
 
 > A distractor is a box whose color no block has.
 
@@ -63,7 +63,10 @@ SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has 
 | `same_color_2` | 2.0% [0.4, 10.5] | 4.0% [1.1, 13.5] |
 | `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
 | `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
-| `unmatched_3` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+| `unmatched_3` (earlier design) | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+
+The `unmatched_3` results are of its earlier design (two blocks share one of 2 training colors) and still need a run
+of the current test.
 
 ### Next experiments
 Why do the policies choose the wrong box even in `in_distribution`? [docs/improvement_plan.md](docs/improvement_plan.md)
