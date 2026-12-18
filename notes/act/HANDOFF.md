@@ -4,16 +4,13 @@
 實驗結果寫進 [experiment_log.md](experiment_log.md) (只增不改，advanced 在 §12)；環境、指令、陷阱在 [runbook.md](runbook.md)。
 時間一律用臺灣時間報給使用者 (WSL 的 `date` 就是臺灣時間)。回覆用繁體中文，不用 em dash。
 
-## 最新 (2026-12-18 11:10，第 28 次對話結束)
+## 最新 (2026-12-18 11:40，第 29 次對話)
 
 **狀態**：報告主線的成績全部到齊並已 push (`ACT_Eric`)：一般 ACT 39/34/0/0、v1x same2 0 / same1 0 (§12.28)。圖、草稿、REPORT_GUIDE、README 都更新了；草稿只剩人工的 `[TBD]` (visualizer 截圖、§6 分工)。**v3 卡住**：開發檢查 0/12，鏈 10:54 自己停了，原因在診斷中 (§12.29 最後幾條)。
 
-**正在跑**：診斷腳本 `diag_v3.sh` (背景，不要停；跑的是 scratchpad 裡的複本，內容同 `notes/act/raw/advanced/diag_v3.sh`，`pgrep -af diag_v3.sh` 看還在不在)。依序跑 `diag3_v2_unmatched1_s7`、`diag3_v3_same2_s7` (log `/c/pai/adv/<名>.log`，各約 15 分鐘，完成 = `Final success rate`，第二個約 11:35 結束)。三條 chain_cm 鏈都已結束或停止，沒有監測在跑。
+**正在跑**：沒有。診斷 12-18 11:28 跑完，結果在 §12.29 最後一條 (已 push `5a46ce6`)：v3 第一輪會動、第 2 輪起手臂整集不動 (same2 和 unmatched1 都一樣，v2 不會)，另外第一輪 unmatched1 4 集只有 1 集把沒有同色箱的積木留在桌上。
 
-**接下來**：
-1. 診斷結果：`collect_result.sh <名>` 取 jsonl，看每集 `max_idle_s`、`lift_m`、`matcher_target_right`，影片在 `/c/pai/physical-ai26-course-project/outputs/video/diag3_*`。v2 換集後有動、v3 在 same2 也停 → 確認是 v3 學到「起始姿勢靜止 = 不動」
-2. 寫修正方案給使用者選 (不要自己開始)：例如訓練時 skip 示範的結尾靜止幀只取前 10-30 幀 (不必重錄)；unmatched3 的選箱錯誤另外處理 (訓練時把多餘箱子改成相近但不同的顏色，只用 seed 7 調)
-3. 結果寫進 experiment_log §12.29，commit，`git push advanced act:ACT_Eric`
+**接下來**：等使用者選 v3 的做法 (11:40 提出 A 測試時跳過殘影、B 剪掉靜止幀重練、C 選箱門檻、D 寫成限制)，選之前不要開始訓練或測試。
 
 **要使用者決定 (都還沒回答)**：
 - v3 怎麼做：(1) 修正後重練再測 (2) 照現狀測完、寫成限制 (3) 放棄 v3。我建議等診斷後再提修正方案
