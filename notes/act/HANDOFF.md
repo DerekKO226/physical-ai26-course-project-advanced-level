@@ -4,24 +4,25 @@
 實驗結果寫進 [experiment_log.md](experiment_log.md) (只增不改，advanced 在 §12)；環境、指令、陷阱在 [runbook.md](runbook.md)。
 時間一律用臺灣時間報給使用者 (WSL 的 `date` 就是臺灣時間)。回覆用繁體中文，不用 em dash。
 
-## 最新 (2026-12-18 11:40，第 29 次對話)
+## 最新 (2026-12-18 15:05，第 29 次對話)
 
-**狀態**：報告主線的成績全部到齊並已 push (`ACT_Eric`)：一般 ACT 39/34/0/0、v1x same2 0 / same1 0 (§12.28)。圖、草稿、REPORT_GUIDE、README 都更新了；草稿只剩人工的 `[TBD]` (visualizer 截圖、§6 分工)。**v3 卡住**：開發檢查 0/12，鏈 10:54 自己停了，原因在診斷中 (§12.29 最後幾條)。
+**狀態**：使用者 13:00 同意 12-18 的排法 (§12.29 最後幾條)。v3 原因已找到：v3 從靜止的起始姿勢不會動 (靜止幀約 55 倍多於起步幀)，第一輪會動是模擬器啟動暫態 (trace)。方案 A 無效；B 寫好 (`--static_keep`)；C 離線試過，unmatched3 修好但 novel 會掉，**v3b 正式測試不用 C** (待使用者確認)。`act-v3` 已 merge 進 `act`，Windows clone 跟 `act`。
 
-**正在跑**：沒有。診斷 12-18 11:28 跑完，結果在 §12.29 最後一條 (已 push `5a46ce6`)：v3 第一輪會動、第 2 輪起手臂整集不動 (same2 和 unmatched1 都一樣，v2 不會)，另外第一輪 unmatched1 4 集只有 1 集把沒有同色箱的積木留在桌上。
+**正在跑** (背景，依序；log 在 `/c/pai/adv/`，複本在 `notes/act/raw/advanced/`)：
+1. `chain_1218a` ((a) v2 seed 123 四項 -> v2 unmatched1/3 seed 42)，seen_s123 50/50，約 19:00 完
+2. `chain_1218b` ((b) v2d、v2c 各練 40k，測 same2/same1)，約 01:00 完
+3. `chain_1218c` (v3b 練 40k -> seed 7 開發檢查 same2/unmatched1/unmatched3，same2 與 unmatched1 >= 8/12 才跑 seed 42 六項)，約 08:00 完
+4. `chain_1218d` ((c) 訓練 seed 2000 從頭重練 v1s -> v2s，測四項)，約 12-19 19:00 完；可以取消
 
-**接下來**：等使用者選 v3 的做法 (11:40 提出 A 測試時跳過殘影、B 剪掉靜止幀重練、C 選箱門檻、D 寫成限制)，選之前不要開始訓練或測試。
+**接下來**：每條鏈結束就 `collect_result.sh` 取結果、寫 experiment_log (v2 seed 123 和 unmatched 寫新節 §12.30，(b) 和 (c) 也寫 §12.30，v3b 寫 §12.29)，重跑 `report_figures.py results`，commit 並 push `advanced act:ACT_Eric`；告訴使用者 (臺灣時間)。12-19 中午前要能給組員寫報告
 
-**要使用者決定 (都還沒回答)**：
-- v3 怎麼做：(1) 修正後重練再測 (2) 照現狀測完、寫成限制 (3) 放棄 v3。我建議等診斷後再提修正方案
-- 昨晚提的後續實驗 (見計畫全貌「可做的後續」)：要不要排、排在 v3 前或後。使用者說要選之前不要排
-- 組員資料集上的測試：看組員回覆
+**要使用者決定**：v3b 用不用 C 的選箱模組 (我建議不用)；(c) 是否保留 (中午後才完成)；組員資料集上的測試 (看組員回覆)
 
 **馬上會踩到的陷阱**：
-- Windows clone 現在在 `act-v3` (`5befe44`)；`act-v3` 還沒 merge 回 `act`，現在可以 merge 了 (v1x 已結束)。merge 前 `pull.sh` 不能 fast-forward
-- v3 的 rollout 要用 `../pai-v3` 版的 `proposal_metrics.py` (有「留在桌上」欄)
-- 訓練或 rollout 時不要另外開 sim；離線工具前加 `CUDA_VISIBLE_DEVICES=""`，CPU 用 `OMP_NUM_THREADS=4 nice`
-- push 只推 `advanced` 的 `ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 有組員學號，不要 commit
+- 鏈跑的是 scratchpad 的複本，不要改正在跑的鏈；要插隊就停掉鏈的 bash (sim 會跑完)，再用新腳本接續 (已跑完的項目會 skip)
+- 不要在鏈跑的時候 commit 後又期待 Windows clone 自己更新：只有鏈開頭的 `pull.sh` 會同步
+- 離線工具前加 `CUDA_VISIBLE_DEVICES=""`，CPU 用 `OMP_NUM_THREADS=4 nice`；push 只推 `advanced` 的 `ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 不要 commit
+- 所有 rollout 的第一輪都有啟動暫態 (手臂第 1 步被推 0.09 rad)，v3 類「在起始姿勢該停」的模型第一輪結果不能代表其他輪
 
 ## 計畫全貌
 
