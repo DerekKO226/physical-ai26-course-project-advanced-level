@@ -1,7 +1,9 @@
-# Model Evaluation: ACT and SmolVLA, Round 1
+# Model Evaluation: ACT and SmolVLA
 
 Results of the two policies trained on the round 1 dataset, run through the six evaluation tests of
-[evaluation.md](evaluation.md). Run on 2026-12-15 and 2026-12-16.
+[evaluation.md](evaluation.md). Run on 2026-12-15 and 2026-12-16. Two new models train on version 2 of the dataset;
+their settings are in [Training on dataset version 2](#training-on-dataset-version-2), and they have not been tested
+yet.
 
 **In short.** ACT succeeds in 46% of the `in_distribution` episodes and SmolVLA in 36%. Both drop to at most 4% as
 soon as two blocks share a color or a block has no box of its color. Nearly every failure is a block in the wrong box:
@@ -32,7 +34,7 @@ that design. Its logs fail the spec check of the current test, which the models 
 | | ACT | SmolVLA |
 |---|---|---|
 | Hub repo | [act-toy-blocks-color-matching-01](https://huggingface.co/taica-physical-ai-2026fw/act-toy-blocks-color-matching-01) | [smolvla-toy-blocks-color-matching-01](https://huggingface.co/taica-physical-ai-2026fw/smolvla-toy-blocks-color-matching-01) |
-| Revision | `e25af97` | `e50c231` |
+| Revision | `e25af97` (tag `v1`) | `e50c231` (tag `v1`) |
 | Training data | `taica-physical-ai-2026fw/toy-blocks-color-matching-01`, all 120 episodes | the same |
 | Training | 200,000 steps, batch 8, lr 1e-5 | 30,000 steps, batch 32, lr 1e-4 |
 | Action chunk | 100 steps, all executed | 50 steps, all executed |
@@ -175,3 +177,59 @@ show which one generalizes better.
   not of the two architectures.
 - The outcome log records whether a block is in the wrong box, not which box. Finding 2 rests on the counts of correct
   blocks per episode.
+
+## Training on dataset version 2
+
+Version 2 of `taica-physical-ai-2026fw/toy-blocks-color-matching-01` (Hub commit `e1e111e`) has 360 episodes and
+581,400 frames. Episodes 0 to 119 are version 1, unchanged; the 240 new ones bring every color case from 2 to 6
+episodes and fill the box orders that version 1 lacked. Its dataset card has the details.
+
+Both models train on all 360 episodes with the round 1 settings. Only the number of steps changes: the data is three
+times as large, so three times the steps keep the number of epochs of round 1.
+
+The new weights go to the Hub repos of round 1, as the dataset keeps its name across versions. The tag `v1` marks the
+round 1 weights and `v2` the new ones; `main` follows the latest. Download each version into a folder of its own,
+because `scripts/run_eval.sh` names its logs after the folder.
+
+| | ACT | SmolVLA |
+|---|---|---|
+| Run name | `act_cm_r2` | `smolvla_cm_r2` |
+| Hub repo | the round 1 repo, tag `v2` (commit `f870c07`) | the round 1 repo, tag `v2` (commit `55a7ccf`) |
+| Training data | version 2, all 360 episodes | the same |
+| Steps | 600,000 (round 1: 200,000) | 90,000 (round 1: 30,000) |
+| Epochs | about 8.3, as in round 1 | about 5.0, as in round 1 |
+| Batch | 8 | 32 |
+| Learning rate | 1e-5, constant, backbone included | 1e-4 after 1,000 warmup steps, cosine decay to 2.5e-6 at step 90,000 |
+| Checkpoint every | 60,000 steps | 30,000 steps |
+| Status | done: 14.1 h on one RTX 5090, final training loss 0.0114 (round 1: 0.0179) | done on 2026-12-18: 11.7 h on one RTX 5090, final training loss 0.0010 (round 1: 0.0018) |
+
+The rest is as in round 1: seed 1000, 8 data workers, no image augmentation, LeRobot 0.4.4. ACT uses the defaults of
+LeRobot with an action chunk of 100. SmolVLA starts from the weights of `lerobot/smolvla_base`
+(`models/smolvla_base_colormatching` holds them with this task's inputs and outputs). Its vision encoder is frozen and
+only the action expert trains, with an action chunk of 50.
+
+The commands, in the general shell from the root of this folder:
+
+```bash
+DS="--dataset.repo_id=taica-physical-ai-2026fw/toy-blocks-color-matching-01 --dataset.root=datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-v2"
+COMMON="--policy.device=cuda --policy.push_to_hub=false --seed=1000 --num_workers=8 --log_freq=200 --wandb.enable=true --wandb.project=26fw-physical-ai-course"
+
+lerobot-train $DS $COMMON \
+  --policy.path=models/smolvla_base_colormatching \
+  --policy.scheduler_decay_steps=90000 \
+  --steps=90000 --batch_size=32 --save_freq=30000 \
+  --output_dir=outputs/train/smolvla_cm_r2 --job_name=smolvla_cm_r2
+
+lerobot-train $DS $COMMON \
+  --policy.type=act --policy.chunk_size=100 --policy.n_action_steps=100 \
+  --policy.optimizer_lr=1e-5 --policy.optimizer_lr_backbone=1e-5 \
+  --steps=600000 --batch_size=8 --save_freq=60000 \
+  --output_dir=outputs/train/act_cm_r2 --job_name=act_cm_r2
+```
+
+The dataset folder comes from
+`hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01 --repo-type dataset --revision e1e111e51c9714f3916faf9767e6ecd762d15859 --local-dir datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-v2`.
+
+**SmolVLA needs `--policy.scheduler_decay_steps`.** LeRobot shortens the cosine schedule when training is shorter than
+the decay steps, but does not lengthen it. Without the flag, the learning rate would reach 2.5e-6 at step 30,000 and
+stay there for the last 60,000 steps.
