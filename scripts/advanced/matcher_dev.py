@@ -126,10 +126,10 @@ def color_matrix(th: torch.Tensor, sat: torch.Tensor, val: torch.Tensor) -> torc
     return val[:, None, None] * (gray + sat[:, None, None] * chroma)
 
 
-def hard_negative(img, y, colors, masks, share: float, margin: float = 0.15):
+def hard_negative(img, y, colors, masks, share: float, margin: float = 0.25):
     """In a share of the samples, recolor one box (chosen at random) to a nearby but different color and give the
-    blocks that belonged to it "no box" (3). The new color is a hue turn of 0.25-1.2 rad (either way) with some
-    saturation / brightness change, or (30%) a pale, whitish version; it is drawn from the training colors only and
+    blocks that belonged to it "no box" (3). The new color is a hue turn of 0.35-1.2 rad (either way) with some
+    saturation / brightness change (brightness only 0.85-1.15: lighting alone makes such changes on equal colors), or (30%) a pale, whitish version; it is drawn from the training colors only and
     kept only if it is at least ``margin`` (material RGB) away from every block's color, so that it is never the
     color of a block in the scene. img (B, 3, h, w) in [0, 1] on the CPU, y (B, 3), colors (B, 6, 3)."""
     b = len(img)
@@ -137,9 +137,9 @@ def hard_negative(img, y, colors, masks, share: float, margin: float = 0.15):
     box = torch.randint(0, 3, (b,))
     pale = torch.rand(b) < 0.3
     th = torch.where(pale, torch.rand(b) * 2 * np.pi,
-                     (0.25 + 0.95 * torch.rand(b)) * torch.where(torch.rand(b) < 0.5, -1.0, 1.0))
+                     (0.35 + 0.85 * torch.rand(b)) * torch.where(torch.rand(b) < 0.5, -1.0, 1.0))
     sat = torch.where(pale, 0.3 * torch.rand(b), 0.4 + 0.8 * torch.rand(b))
-    val = torch.where(pale, 1.0 + 0.6 * torch.rand(b), 0.7 + 0.6 * torch.rand(b))
+    val = torch.where(pale, 1.0 + 0.6 * torch.rand(b), 0.85 + 0.3 * torch.rand(b))
     m = color_matrix(th, sat, val)
     old = colors[torch.arange(b), 3 + box]  # (B, 3)
     new = torch.einsum("bij,bj->bi", m, old).clamp(0, 1)
@@ -174,7 +174,7 @@ def fit(args):
         ep = torch.randint(0, len(x), (args.batch,))
         img, y = x[ep, torch.randint(0, x.shape[1], (args.batch,))], t[ep]
         if args.hard > 0:
-            img, y, k = hard_negative(img, y, colors[ep], masks, args.hard)
+            img, y, k = hard_negative(img, y, colors[ep], masks, args.hard, args.margin)
             n_hard += k
         img, y = img.to(device), y.to(device)
         (img,) = cm.random_recolor([img], args.recolor)
@@ -209,6 +209,7 @@ def main():
     f.add_argument("--seed", type=int, default=0)
     f.add_argument("--init", type=Path, default=None, help="start from these matcher weights (ACT checkpoint dir or .pt)")
     f.add_argument("--hard", type=float, default=0.0, help="share of the samples with a box recolored (hard_negative)")
+    f.add_argument("--margin", type=float, default=0.25, help="hard_negative: least distance of the new color to every block's")
     args = ap.parse_args()
     if args.cmd == "fit":
         return fit(args)
