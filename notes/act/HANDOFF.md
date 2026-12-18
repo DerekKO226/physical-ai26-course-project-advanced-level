@@ -10,6 +10,8 @@
 
 **正在跑 (不要停)**：`chain_1218e.sh` (背景；log `/c/pai/adv/chain_1218e.log`；複本 `notes/act/raw/advanced/`，執行的是 `/tmp/claude-1000/s/743218092313/scratchpad/` 的副本，它還會呼叫同處的 `chain_1218a.sh`)。`pgrep -af chain_1218e` 看在不在。順序：等 `cm_match2_novel_s123` (約 15:35) -> 練 `act_cm_match_v3b` (log `outputs/train_act_cm_match_v3b.log`，約 17:00) -> v3b seed 7 開發檢查 same2 / unmatched1 / unmatched3 (`cm_match3b_*_s7`，完成時 log 出現 `v3b development check done`，約 17:45) -> (a) `cm_match2_{same2,same1}_s123` -> `cm_match2_{unmatched1,unmatched3}_s42` (約 21:15) -> v3b same2 與 unmatched1 都 >= 8/12 才跑 `cm_match3b_*_s42` 六項 (約 02:15) -> `chain_1218e finished`。
 
+**12-18 18:00 更新**：v3b 開發檢查沒過 (§12.29)；使用者同意試 v3c (`--static_keep 0`)。`chain_1218f.sh` (log `/c/pai/adv/chain_1218f.log`，執行的是 `/tmp/claude-1000/s/005063866197/scratchpad/` 的副本) 等 `chain_1218e` 跑完 (約 21:15) 才開始：訓練約 22:40 完、開發檢查 `cm_match3c_*_s7` 約 23:40 完，過了跑 seed 42 六項。v2 seed 123 seen / novel 都 50/50 (§12.30)。
+
 **接下來**：
 1. 開發檢查一完成 (約 17:45)：`collect_result.sh cm_match3b_same2_s7 cm_match3b_unmatched1_s7 cm_match3b_unmatched3_s7`，看每集 `max_idle_s`、`lift_m`、`placed_in`、`matcher_target_right`，第 2、3 輪 (ep 4-11) 才算數；影片 `/c/pai/physical-ai26-course-project/outputs/video/cm_match3b_*`。寫 §12.29、push、報告使用者
 2. 沒過：分析後提下一版 (例如 `--static_keep` 改 0、或加重 skip 示範)，主線跑完 (約 21:15) GPU 空出來就能練；改動前先跟使用者講
