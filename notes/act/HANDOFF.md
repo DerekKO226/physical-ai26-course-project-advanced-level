@@ -8,15 +8,11 @@
 
 **狀態**：使用者 13:00 同意 12-18 的排法 (§12.29 最後幾條)。v3 原因已找到：v3 從靜止的起始姿勢不會動 (靜止幀約 55 倍多於起步幀)，第一輪會動是模擬器啟動暫態 (trace)。方案 A 無效；B 寫好 (`--static_keep`)；C 離線試過，unmatched3 修好但 novel 會掉，**v3b 正式測試不用 C** (待使用者確認)。`act-v3` 已 merge 進 `act`，Windows clone 跟 `act`。
 
-**正在跑** (背景，依序；log 在 `/c/pai/adv/`，複本在 `notes/act/raw/advanced/`)：
-1. `chain_1218a` ((a) v2 seed 123 四項 -> v2 unmatched1/3 seed 42)，seen_s123 50/50，約 19:00 完
-2. `chain_1218b` ((b) v2d、v2c 各練 40k，測 same2/same1)，約 01:00 完
-3. `chain_1218c` (v3b 練 40k -> seed 7 開發檢查 same2/unmatched1/unmatched3，same2 與 unmatched1 >= 8/12 才跑 seed 42 六項)，約 08:00 完
-4. `chain_1218d` ((c) 訓練 seed 2000 從頭重練 v1s -> v2s，測四項)，約 12-19 19:00 完；可以取消
+**正在跑** (背景，log `/c/pai/adv/chain_1218e.log`，複本 `notes/act/raw/advanced/chain_1218e.sh`)：使用者 15:10 同意取消 (b)、(c)，v3 優先。順序：v2 novel_s123 (約 15:35 完) -> 練 v3b (約 17:00) -> v3b seed 7 開發檢查 same2/unmatched1/unmatched3 (約 17:45) -> (a) same2/same1 s123 -> v2 unmatched1/3 s42 (約 21:15) -> v3b 過檢查才跑 seed 42 六項 (約 02:15)。v3b 沒過就看影片和 trace 再修一版 (例如改 `--static_keep`)
 
 **接下來**：每條鏈結束就 `collect_result.sh` 取結果、寫 experiment_log (v2 seed 123 和 unmatched 寫新節 §12.30，(b) 和 (c) 也寫 §12.30，v3b 寫 §12.29)，重跑 `report_figures.py results`，commit 並 push `advanced act:ACT_Eric`；告訴使用者 (臺灣時間)。12-19 中午前要能給組員寫報告
 
-**要使用者決定**：v3b 用不用 C 的選箱模組 (我建議不用)；(c) 是否保留 (中午後才完成)；組員資料集上的測試 (看組員回覆)
+**要使用者決定**：組員資料集上的測試 (看組員回覆)。已決定：v3b 不用 C、unmatched 是額外項目 (做得出來最好)、(b)(c) 取消
 
 **馬上會踩到的陷阱**：
 - 鏈跑的是 scratchpad 的複本，不要改正在跑的鏈；要插隊就停掉鏈的 bash (sim 會跑完)，再用新腳本接續 (已跑完的項目會 skip)
