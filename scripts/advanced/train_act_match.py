@@ -287,6 +287,54 @@ def patch_act(bank, boxes_by_ep, mean, std, matcher_init, match_weight, matcher_
     M.ACTPolicy.forward = forward
 
 
+def static_keep_indices(root: str, keep: int, tol: float = 1e-3) -> np.ndarray:
+    """``--static_keep K``: the dataset rows to train on. An episode that ends at rest (the action no longer changes,
+    e.g. the "skip" demonstrations, which return to the start pose and wait, or the ones with no block to move) keeps
+    only the first K frames of that still end; every other frame is kept (exp log 12.29: 14.6k still frames at the
+    start pose against 264 first frames that leave it taught v3 not to move from a still start pose)."""
+    import pyarrow.parquet as pq
+
+    files = sorted(Path(root).glob("data/*/*.parquet"))
+    cols = [pq.read_table(f, columns=["index", "episode_index", "action"]).to_pandas() for f in files]
+    index = np.concatenate([c["index"].to_numpy() for c in cols])
+    ep = np.concatenate([c["episode_index"].to_numpy() for c in cols])
+    action = np.concatenate([np.stack(c["action"]) for c in cols])
+    if not np.array_equal(index, np.arange(len(index))) or np.any(np.diff(ep) < 0):
+        raise RuntimeError("--static_keep needs the rows in order")
+    rows, dropped = [], 0
+    for lo, hi in zip(*(lambda b: (b[:-1], b[1:]))(np.searchsorted(ep, np.arange(ep.max() + 2)))):
+        a = action[lo:hi]
+        moving = np.nonzero(np.abs(a - a[-1]).max(-1) > tol)[0]
+        still = (moving[-1] + 1) if len(moving) else 0  # first frame of the still end
+        end = min(hi - lo, still + keep)
+        rows.append(np.arange(lo, lo + end))
+        dropped += hi - lo - end
+    rows = np.concatenate(rows)
+    logging.info("static_keep %d: %d of %d frames kept (%d still frames dropped)", keep, len(rows), len(index), dropped)
+    return rows
+
+
+def use_rows(rows: np.ndarray) -> None:
+    """Make lerobot_train draw its samples (shuffled) from ``rows`` only: ACT has no ``drop_n_last_frames``, so lerobot
+    builds no sampler; the class attribute turns that branch on and the sampler it builds is replaced."""
+    from lerobot.policies.act.configuration_act import ACTConfig
+    from lerobot.scripts import lerobot_train
+
+    class RowSampler:
+        def __init__(self, *args, **kwargs):
+            self.indices = rows.tolist()
+
+        def __iter__(self):
+            for i in torch.randperm(len(self.indices)).tolist():
+                yield self.indices[i]
+
+        def __len__(self):
+            return len(self.indices)
+
+    ACTConfig.drop_n_last_frames = 0
+    lerobot_train.EpisodeAwareSampler = RowSampler
+
+
 def main():
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("--matcher_init", default="", help="color_matcher.py checkpoint; empty: random init")
@@ -298,6 +346,8 @@ def main():
     ap.add_argument("--decouple", type=float, default=0.0, help="share of samples with random targets for the other blocks")
     ap.add_argument("--counterfactual", type=float, default=0.0, help="share of carry-window samples sent to a random box")
     ap.add_argument("--recolor", type=float, default=0.0, help="share of the samples recolored by random_recolor")
+    ap.add_argument("--static_keep", type=int, default=-1,
+                    help="train on only the first K frames of an episode's still end (static_keep_indices); -1: all frames")
     own, rest = ap.parse_known_args(sys.argv[1:])
     logging.basicConfig(level=logging.INFO)
     roots = [a.split("=", 1)[1] for a in rest if a.startswith("--dataset.root=")]
@@ -334,6 +384,8 @@ def main():
         logging.info("counterfactual: gripper closes %s", np.unique(counterfactual.close, axis=0).tolist())
     patch_act(bank, boxes, mean, std, own.matcher_init, own.match_weight, own.matcher_lr, matcher=own.matcher,
               recolor=own.recolor, image_stats=image_stats, counterfactual=counterfactual)
+    if own.static_keep >= 0:
+        use_rows(static_keep_indices(roots[0], own.static_keep))
 
     from lerobot.scripts import lerobot_train
 
