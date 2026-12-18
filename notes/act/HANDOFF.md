@@ -8,7 +8,7 @@
 
 **狀態**：報告主線的成績全部到齊並已 push (`ACT_Eric`)：一般 ACT 39/34/0/0、v1x same2 0 / same1 0 (§12.28)。圖、草稿、REPORT_GUIDE、README 都更新了；草稿只剩人工的 `[TBD]` (visualizer 截圖、§6 分工)。**v3 卡住**：開發檢查 0/12，鏈 10:54 自己停了，原因在診斷中 (§12.29 最後幾條)。
 
-**正在跑**：`notes/act/raw/advanced/diag_v3.sh` (背景，不要停)。依序跑 `diag3_v2_unmatched1_s7`、`diag3_v3_same2_s7` (log `/c/pai/adv/<名>.log`，各約 15 分鐘，完成 = `Final success rate`，第二個約 11:35 結束)。三條 chain_cm 鏈都已結束或停止，沒有監測在跑。
+**正在跑**：診斷腳本 `diag_v3.sh` (背景，不要停；跑的是 scratchpad 裡的複本，內容同 `notes/act/raw/advanced/diag_v3.sh`，`pgrep -af diag_v3.sh` 看還在不在)。依序跑 `diag3_v2_unmatched1_s7`、`diag3_v3_same2_s7` (log `/c/pai/adv/<名>.log`，各約 15 分鐘，完成 = `Final success rate`，第二個約 11:35 結束)。三條 chain_cm 鏈都已結束或停止，沒有監測在跑。
 
 **接下來**：
 1. 診斷結果：`collect_result.sh <名>` 取 jsonl，看每集 `max_idle_s`、`lift_m`、`matcher_target_right`，影片在 `/c/pai/physical-ai26-course-project/outputs/video/diag3_*`。v2 換集後有動、v3 在 same2 也停 → 確認是 v3 學到「起始姿勢靜止 = 不動」
