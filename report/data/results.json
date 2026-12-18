@@ -1,0 +1,14 @@
+{
+  "note": "Numbers copied from existing records. No model was run again for the report. Each entry is successes out of 50 episodes, seed 42.",
+  "tests": ["in_distribution", "ood_color", "same_color_2", "same_color_1", "unmatched_1", "unmatched_3"],
+  "shared_benchmark": [
+    {"label": "Line A: ACT", "successes": [23, 17, 1, 0, 0, 0],
+     "source": "feat/all-bridge-ablation cbb2b44, docs/model_evaluation.md, 'Results: round 1 policies on the task's blocks'"},
+    {"label": "Line A: SmolVLA", "successes": [18, 8, 2, 0, 1, 0],
+     "source": "feat/all-bridge-ablation cbb2b44, docs/model_evaluation.md, 'Results: round 1 policies on the task's blocks'"},
+    {"label": "Line C: RGB matching + spaced releases", "successes": [49, 49, 49, 49, 0, 0],
+     "source": "smolVLA_advance 667fb07, docs/spacing_report.md"},
+    {"label": "Line C: the same + rejection", "successes": [49, 49, 49, 47, 24, 39],
+     "source": "smolVLA_advance 667fb07, docs/reject_report.md"}
+  ]
+}
