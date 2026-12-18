@@ -35,7 +35,7 @@
 | act_cm_plain_v1 | 一般 ACT，同資料同增強，200k | 39 / 34 / 0 / 0 |
 | act_cm_match_v1 | BlockMatcher 逐積木選箱 + ACT，200k | 50 / 49 / 1 / 0 |
 | act_cm_match_v1x | v1 + 40k，不加 v2 的兩個改動 | - / - / 0 / 0 |
-| **act_cm_match_v2** (主模型) | v1 + 40k，`--decouple 0.8 --counterfactual 0.5` | **50 / 48 / 50 / 50**；seed 123 場景：seen 50/50，其他在跑 |
+| **act_cm_match_v2** (主模型) | v1 + 40k，`--decouple 0.8 --counterfactual 0.5` | **50 / 48 / 50 / 50**；seed 123 場景：seen 50/50、novel 50/50，同色在跑 (§12.30) |
 | act_cm_match_v3 | v2 + 40k + 96 集 skip 示範，選箱多「都不對」 | 從靜止起始姿勢不動，停用 (§12.29) |
 | act_cm_match_v3b | v3 的設定 + `--static_keep 10` (靜止段只取前 10 幀) | 在跑 |
 
