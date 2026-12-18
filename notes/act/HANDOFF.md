@@ -4,22 +4,19 @@
 實驗結果寫進 [experiment_log.md](experiment_log.md) (只增不改，advanced 在 §12)；環境、指令、陷阱在 [runbook.md](runbook.md)。
 時間一律用臺灣時間報給使用者 (WSL 的 `date` 就是臺灣時間)。回覆用繁體中文，不用 em dash。
 
-## 最新 (2026-12-18 15:10，第 29 次對話結束)
+## 最新 (2026-12-18 19:05，第 30 次對話)
 
-**這次**：v3 停住的原因找到 (§12.29 後半)：v3 從靜止的起始姿勢不會動 (起始姿勢的靜止幀約是起步幀的 55 倍)；第一輪會動只是模擬器啟動暫態 (第 1 步手臂被推 0.09 rad，trace `outputs/trace/trace3_v3_same2_s7`)。方案 A (前 20 步不動) 無效；B = `train_act_match.py --static_keep 10` 寫好；C (選箱模組困難反例) 離線修好 unmatched3 但 novel 會掉，**不用**。使用者 15:10 決定：現有數據夠，(b)(c) 取消；unmatched 是額外項目，做得出來最好。`act-v3` 已 merge 進 `act`。v2 seed 123 seen 50/50。
+**這次**：v2 seed 123 (沒用過的場景) 四項都 50/50 (§12.30)。v3b 開發檢查沒過 (第 2、3 輪 same2 2/8、unmatched1 0/8 整集不動；unmatched3 9/12 是手臂沒動湊出來的，不算，§12.29)。使用者 18:55 決定：**unmatched 不再研究，v3c 取消**，v3 / v3b 寫成限制；但 v2 的 unmatched1 / unmatched3 (seed 42) 照跑，「就算知道是 0 也要有真實數據」。`chain_1218e`、`chain_1218f` 已停。
 
-**正在跑 (不要停)**：`chain_1218e.sh` (背景；log `/c/pai/adv/chain_1218e.log`；複本 `notes/act/raw/advanced/`，執行的是 `/tmp/claude-1000/s/743218092313/scratchpad/` 的副本，它還會呼叫同處的 `chain_1218a.sh`)。`pgrep -af chain_1218e` 看在不在。順序：等 `cm_match2_novel_s123` (約 15:35) -> 練 `act_cm_match_v3b` (log `outputs/train_act_cm_match_v3b.log`，約 17:00) -> v3b seed 7 開發檢查 same2 / unmatched1 / unmatched3 (`cm_match3b_*_s7`，完成時 log 出現 `v3b development check done`，約 17:45) -> (a) `cm_match2_{same2,same1}_s123` -> `cm_match2_{unmatched1,unmatched3}_s42` (約 21:15) -> v3b same2 與 unmatched1 都 >= 8/12 才跑 `cm_match3b_*_s42` 六項 (約 02:15) -> `chain_1218e finished`。
-
-**12-18 18:00 更新**：v3b 開發檢查沒過 (§12.29)；使用者同意試 v3c (`--static_keep 0`)。`chain_1218f.sh` (log `/c/pai/adv/chain_1218f.log`，執行的是 `/tmp/claude-1000/s/005063866197/scratchpad/` 的副本) 等 `chain_1218e` 跑完 (約 21:15) 才開始：訓練約 22:40 完、開發檢查 `cm_match3c_*_s7` 約 23:40 完，過了跑 seed 42 六項。v2 seed 123 seen / novel 都 50/50 (§12.30)。
+**正在跑**：`chain_1218g.sh` (背景；log `/c/pai/adv/chain_1218g.log`；複本 `notes/act/raw/advanced/`；執行的是 `/tmp/claude-1000/s/005063866197/scratchpad/` 的副本)：`cm_match2_unmatched1_s42` -> `cm_match2_unmatched3_s42` -> `chain_1218g finished` (約 21:00)。`pgrep -af chain_1218g` 看在不在。
 
 **接下來**：
-1. 開發檢查一完成 (約 17:45)：`collect_result.sh cm_match3b_same2_s7 cm_match3b_unmatched1_s7 cm_match3b_unmatched3_s7`，看每集 `max_idle_s`、`lift_m`、`placed_in`、`matcher_target_right`，第 2、3 輪 (ep 4-11) 才算數；影片 `/c/pai/physical-ai26-course-project/outputs/video/cm_match3b_*`。寫 §12.29、push、報告使用者
-2. 沒過：分析後提下一版 (例如 `--static_keep` 改 0、或加重 skip 示範)，主線跑完 (約 21:15) GPU 空出來就能練；改動前先跟使用者講
-3. 每項主線結果出來 (novel/same2/same1 s123、v2 unmatched)：收結果、寫 §12.30 (新節：v2 換場景、v2 unmatched、計畫修改)、重跑 `report_figures.py results`、更新報告素材、push
+1. 每項出來：`raw/advanced/collect_result.sh cm_match2_unmatched1_s42` (sorting_breakdown 會因為目標箱是 None 報錯，看下面的逐集列表就好)，看沒有同色箱的積木被放到哪、選箱模組有沒有答「沒有箱子」以外的；寫進 §12.30，jsonl 複本放 `raw/advanced/rollouts/`，更新 `report_draft.md` (seed 123 那句後面或限制段)、`REPORT_GUIDE.md`，push，報告使用者
+2. 之後沒有排定的訓練或測試；新的實驗先問使用者
 
-**要使用者決定**：組員資料集上的測試 (看組員回覆)；v3b 沒過時下一版怎麼改
+**要使用者決定**：組員資料集上的測試 (看組員回覆)
 
-**陷阱**：不要改正在跑的鏈；要插隊就只停鏈的 bash (sim 會跑完)，再用新腳本接續 (跑完的項目會 skip)。鏈只在開頭 `pull.sh`，之後 commit 不會到 Windows。GPU 不能訓練和 rollout 同時跑。push 只推 `git push advanced act:ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 不要 commit。
+**陷阱**：push 只推 `git push advanced act:ACT_Eric`；`docs/Group4_advanced_proposal.pdf` 不要 commit。GPU 不能訓練和 rollout 同時跑。
 
 ## 計畫全貌
 
@@ -37,17 +34,17 @@
 | act_cm_plain_v1 | 一般 ACT，同資料同增強，200k | 39 / 34 / 0 / 0 |
 | act_cm_match_v1 | BlockMatcher 逐積木選箱 + ACT，200k | 50 / 49 / 1 / 0 |
 | act_cm_match_v1x | v1 + 40k，不加 v2 的兩個改動 | - / - / 0 / 0 |
-| **act_cm_match_v2** (主模型) | v1 + 40k，`--decouple 0.8 --counterfactual 0.5` | **50 / 48 / 50 / 50**；seed 123 場景：seen、novel、same2 都 50/50，same1 在跑 (§12.30) |
+| **act_cm_match_v2** (主模型) | v1 + 40k，`--decouple 0.8 --counterfactual 0.5` | **50 / 48 / 50 / 50**；seed 123 場景：四項都 50/50 (§12.30) |
 | act_cm_match_v3 | v2 + 40k + 96 集 skip 示範，選箱多「都不對」 | 從靜止起始姿勢不動，停用 (§12.29) |
-| act_cm_match_v3b | v3 的設定 + `--static_keep 10` (靜止段只取前 10 幀) | 開發檢查沒過：第 2、3 輪 same2 2/8、unmatched1 0/8 (整集不動)，停用 (§12.29) |
+| act_cm_match_v3b | v3 的設定 + `--static_keep 10` (靜止段只取前 10 幀) | 開發檢查沒過，12-18 18:55 unmatched 停止研究：第 2、3 輪 same2 2/8、unmatched1 0/8 (整集不動)，停用 (§12.29) |
 
 - 出處：`notes/act/raw/advanced/rollouts/cm_*.jsonl`，`proposal_metrics.py` 重算；McNemar `paired_stats.py`
 - 重點 (§12.28)：一般 ACT 600 個積木全進箱，127 集失敗全是放錯箱；v1、v1x、一般 ACT 在同色都把積木分到不同箱子；v1x loss 最低 (0.0234) 卻 0/50
 
 ### 流程 (<- 現在位置)
 1. 環境、示範、v1、v2、一般 ACT 對照、v1x ✔ (已 push)
-2. v3 ✔ 診斷完 -> **v3b 訓練與開發檢查 <- 現在** -> 過了跑 seed 42 六項；沒過再修 (unmatched 是額外的，不行就寫成限制)
-3. **(a) v2 換場景 seed 123 四項 (進行中)、v2 unmatched1/3 seed 42 (排隊)** -> 寫 §12.30、更新報告素材
+2. v3 ✔、v3b ✔ 開發檢查沒過 -> 12-18 18:55 使用者決定停止 (寫成限制)
+3. (a) v2 seed 123 四項 ✔ (都 50/50) -> **v2 unmatched1/3 seed 42 <- 現在** -> 寫 §12.30、更新報告素材
 4. (等組員回覆) 在組員的資料集和環境上測
 - 取消 (12-18 使用者同意)：(b) 兩個改動分開測、(c)(d) 換訓練 seed、120 vs 180 集比較，都寫成限制
 

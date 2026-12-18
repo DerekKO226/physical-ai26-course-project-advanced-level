@@ -1755,6 +1755,7 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
   - 示範開頭：matching_v1 第 0 幀的動作就離起始姿勢 0.075 rad，第 5 幀狀態已離開 0.05 rad，所以「在完全靜止的起始姿勢 -> 開始動」每集只有約 1 幀 (共 264 幀)；v3b 還留下 96 集 x 10 幀 = 960 幀「在起始姿勢 -> 不動」，約 3.6 倍，比 v3 的 55 倍少很多，但 ACT 從靜止起始姿勢仍多半不動
   - 結論：v3b 不進 seed 42 測試 (鏈照設計跳過)，主線 (v2 seed 123 same2 / same1、v2 unmatched) 17:42 接著跑。下一版要先跟使用者討論
 - **使用者決定 (12-18 約 18:00)**：試 v3c = v3b 但 `--static_keep 0` (完全不留靜止幀：skip 示範的靜止結尾和三個都沒有箱子的 12 集都拿掉；離線算過 518,100 幀留 503,332)，從 v2 再練 40k，只改這一個變因。目的是把「從靜止起始姿勢不動」和「不照全 0 目標跳過」分開看；預期 unmatched3 會失敗 (沒有資料教它停住)。鏈 `chain_1218f.sh` (log `/c/pai/adv/chain_1218f.log`)：等主線 (`chain_1218e`) 跑完 -> 訓練 -> seed 7 開發檢查 `cm_match3c_*_s7` -> same2 與 unmatched1 都 >= 8/12 才跑 seed 42 六項
+- **使用者決定 (12-18 18:55)**：時間不夠，unmatched 不再研究，v3c 取消 (`chain_1218f.sh` 在開始訓練前停掉)。v3 / v3b 寫成失敗分析和限制：從靜止起始姿勢不動、不照「目標全 0 = 跳過」走、選箱模組把訓練色配到相近的新顏色 (unmatched3)
 
 ### 12.30 v2 換場景 (seed 123)、v2 的 unmatched (12-18 起)
 
@@ -1763,4 +1764,7 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
 - **cm_match2_novel_s123 (14:43-15:23)：50/50 [92.9-100%]**，150 個積木全部放對，選箱模組 50/50 集全對 (Windows `20261218-144338.jsonl`)。積木顏色核對過：橘青粉紅棕白各 30 個，沒有訓練色。seed 42 是 48/50 (兩集失敗)，這次沒有失敗；兩個 seed 場景不同，不能配對比較
 - 和 seen 是同一組位置與光照 (同一個 seed)，只有顏色不同；所以兩項的放箱位置分布一樣
 - **cm_match2_same2_s123 (17:42-18:19)：50/50 [92.9-100%]**，150 個積木全部放對，選箱模組 50/50 集全對 (Windows `20261218-174231.jsonl`)。核對過 50 集都是兩個積木同色、兩個目標同箱
-- jsonl 複本：`raw/advanced/rollouts/cm_match2_{seen,novel,same2}_s123.jsonl`。same2 / same1 seed 123 和 v2 unmatched 兩項排在 v3b 開發檢查之後 (`chain_1218e.sh`)
+- **cm_match2_same1_s123 (18:19-18:57)：50/50 [92.9-100%]**，150 個積木全部放對，選箱模組 50/50 集全對 (Windows `20261218-181941.jsonl`)。核對過 50 集都是三個積木同色、三個目標同箱
+- **v2 在 seed 123 四項都是 50/50** (共 200 集、600 個積木全部放對)；seed 42 是 50 / 48 / 50 / 50。同色兩項在沒用過的場景也全對，支持 v2 的改善不是只對開發時看過的 seed 42 場景有效
+- jsonl 複本：`raw/advanced/rollouts/cm_match2_{seen,novel,same2,same1}_s123.jsonl`
+- 計畫：18:57 起 `chain_1218g.sh` (log `/c/pai/adv/chain_1218g.log`) 跑 v2 的 unmatched1 / unmatched3 (seed 42 各 50 集)。使用者：就算預期是 0 也要有真實數據。same2 / same1 seed 123 和 v2 unmatched 兩項排在 v3b 開發檢查之後 (`chain_1218e.sh`)
