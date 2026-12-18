@@ -244,7 +244,7 @@ On seed 123, which was not used in development, the matcher solved the 33 scenes
 | act_cm_plain_v1: success | 39/50 [64.8-87.2%] | 34/50 [54.2-79.2%] | 0/50 [0-7.1%] | 0/50 [0-7.1%] |
 | act_cm_plain_v1: matching / placement | 127/150 / 150/150 | 118/150 / 150/150 | 83/150 / 150/150 | 60/150 / 150/150 |
 
-All results above use seed 42. Because v2 was designed after v1 failed on the seed-42 same-color scenes, we repeated v2 on 50 new scenes per test (seed 123, never used in development): seen 50/50 [92.9-100%], novel 50/50 [92.9-100%], same2 and same1 pending. <!-- EL 12.30 -->
+All results above use seed 42. Because v2 was designed after v1 failed on the seed-42 same-color scenes, we repeated v2 on 50 new scenes per test (seed 123, never used in development): seen 50/50 [92.9-100%], novel 50/50 [92.9-100%], same2 50/50 [92.9-100%], same1 pending. <!-- EL 12.30 -->
 
 ![Success rates](figures/results.png)
 

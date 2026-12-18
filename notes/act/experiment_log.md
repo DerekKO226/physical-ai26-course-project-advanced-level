@@ -1762,4 +1762,5 @@ log `raw/rollout/act_v1_nas50_rr3_x4_rollout_20261206-123506.jsonl` (4 env、see
 - **cm_match2_seen_s123 (12-18 13:49 起)：50/50 [92.9-100%]**，150 個積木全部放對，選箱模組 50/50 集全對 (Windows `outputs/rollout/20261218-134943.jsonl`)
 - **cm_match2_novel_s123 (14:43-15:23)：50/50 [92.9-100%]**，150 個積木全部放對，選箱模組 50/50 集全對 (Windows `20261218-144338.jsonl`)。積木顏色核對過：橘青粉紅棕白各 30 個，沒有訓練色。seed 42 是 48/50 (兩集失敗)，這次沒有失敗；兩個 seed 場景不同，不能配對比較
 - 和 seen 是同一組位置與光照 (同一個 seed)，只有顏色不同；所以兩項的放箱位置分布一樣
-- jsonl 複本：`raw/advanced/rollouts/cm_match2_{seen,novel}_s123.jsonl`。same2 / same1 seed 123 和 v2 unmatched 兩項排在 v3b 開發檢查之後 (`chain_1218e.sh`)
+- **cm_match2_same2_s123 (17:42-18:19)：50/50 [92.9-100%]**，150 個積木全部放對，選箱模組 50/50 集全對 (Windows `20261218-174231.jsonl`)。核對過 50 集都是兩個積木同色、兩個目標同箱
+- jsonl 複本：`raw/advanced/rollouts/cm_match2_{seen,novel,same2}_s123.jsonl`。same2 / same1 seed 123 和 v2 unmatched 兩項排在 v3b 開發檢查之後 (`chain_1218e.sh`)
