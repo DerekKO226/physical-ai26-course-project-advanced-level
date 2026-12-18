@@ -37,7 +37,7 @@
 | act_cm_match_v1x | v1 + 40k，不加 v2 的兩個改動 | - / - / 0 / 0 |
 | **act_cm_match_v2** (主模型) | v1 + 40k，`--decouple 0.8 --counterfactual 0.5` | **50 / 48 / 50 / 50**；seed 123 場景：seen 50/50、novel 50/50，同色在跑 (§12.30) |
 | act_cm_match_v3 | v2 + 40k + 96 集 skip 示範，選箱多「都不對」 | 從靜止起始姿勢不動，停用 (§12.29) |
-| act_cm_match_v3b | v3 的設定 + `--static_keep 10` (靜止段只取前 10 幀) | 在跑 |
+| act_cm_match_v3b | v3 的設定 + `--static_keep 10` (靜止段只取前 10 幀) | 開發檢查沒過：第 2、3 輪 same2 2/8、unmatched1 0/8 (整集不動)，停用 (§12.29) |
 
 - 出處：`notes/act/raw/advanced/rollouts/cm_*.jsonl`，`proposal_metrics.py` 重算；McNemar `paired_stats.py`
 - 重點 (§12.28)：一般 ACT 600 個積木全進箱，127 集失敗全是放錯箱；v1、v1x、一般 ACT 在同色都把積木分到不同箱子；v1x loss 最低 (0.0234) 卻 0/50
