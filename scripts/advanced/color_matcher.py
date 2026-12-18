@@ -118,9 +118,10 @@ class ColorMatcher(nn.Module):
     @classmethod
     def block_target(cls, logits: torch.Tensor, soft: bool = True) -> torch.Tensor:
         """(B, 9): every block picks its bin on its own (softmax or argmax over the bins), without the one-block-per-bin
-        constraint of ``soft_target`` / ``hard_target``; needed when blocks share a color."""
-        p = logits.softmax(-1) if soft else F.one_hot(logits.argmax(-1), 3).float()
-        return p.flatten(1)
+        constraint of ``soft_target`` / ``hard_target``; needed when blocks share a color. With a fourth logit ("no box
+        has this color", ``BlockMatcher(no_box=True)``) its probability is left out, so such a block's 3 values are 0."""
+        p = logits.softmax(-1) if soft else F.one_hot(logits.argmax(-1), logits.shape[-1]).float()
+        return p[..., :3].flatten(1)
 
 
 # --- Toy Blocks Color Matching (group proposal setting): every block on its own ---
@@ -179,10 +180,15 @@ class BlockMatcher(nn.Module):
     - the object regions are fixed windows from the scene geometry, and inside a window a learned saliency map (softmax
       over the window's pixels) picks the object's pixels;
     - no one-block-per-box constraint anywhere (reading ``block_target``, loss ``block_loss``), so a block cannot be
-      assigned by elimination and several blocks can go to one box."""
+      assigned by elimination and several blocks can go to one box.
 
-    def __init__(self, ch: int = 64, emb: int = 64):
+    ``no_box``: a fourth choice per block, "no box has my color". Its logit is one learned similarity, the same for every
+    block: a box is chosen only if it is more similar to the block than that."""
+
+    def __init__(self, ch: int = 64, emb: int = 64, no_box: bool = False):
         super().__init__()
+        if no_box:
+            self.no_box_sim = nn.Parameter(torch.tensor(0.5))
 
         def block(i, o, s):
             return [nn.Conv2d(i, o, 3, s, 1), nn.GroupNorm(8, o), nn.GELU()]
@@ -209,19 +215,22 @@ class BlockMatcher(nn.Module):
         feats = torch.einsum("bchw,bohw->boc", fm, a)
         rgb = torch.einsum("bchw,bohw->boc", F.avg_pool2d(x, STRIDE), a)
         z = F.normalize(self.g(torch.cat([feats, rgb], -1)), dim=-1)
-        return torch.einsum("bik,bjk->bij", z[:, :3], z[:, 3:]) / self.log_tau.exp()
+        sim = torch.einsum("bik,bjk->bij", z[:, :3], z[:, 3:])
+        if hasattr(self, "no_box_sim"):
+            sim = torch.cat([sim, self.no_box_sim.expand(len(sim), 3, 1)], -1)  # (B, 3 blocks, 3 bins + no box)
+        return sim / self.log_tau.exp()
 
 
 def matcher_from_state(state: dict) -> nn.Module:
     """The matcher class that the weights belong to, loaded."""
-    model = BlockMatcher() if "saliency.weight" in state else ColorMatcher()
+    model = BlockMatcher(no_box="no_box_sim" in state) if "saliency.weight" in state else ColorMatcher()
     model.load_state_dict(state)
     return model
 
 
 def block_loss(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    """Cross-entropy over the boxes for every block; ``target`` (B, 3) box of each block."""
-    return F.cross_entropy(logits.reshape(-1, 3), target.reshape(-1))
+    """Cross-entropy over the boxes for every block; ``target`` (B, 3) box of each block (3: no box, ``no_box`` only)."""
+    return F.cross_entropy(logits.reshape(-1, logits.shape[-1]), target.reshape(-1))
 
 
 def random_recolor(images: list[torch.Tensor], prob: float = 0.8) -> list[torch.Tensor]:

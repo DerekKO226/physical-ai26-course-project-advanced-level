@@ -29,17 +29,19 @@ TARGET_NAMES = [f"target.{block}.{b}" for block in BLOCKS for b in BINS]
 QUANTILES = {"q01": 0.01, "q10": 0.10, "q50": 0.50, "q90": 0.90, "q99": 0.99}
 
 
-def target_onehot(frame_colors: dict[str, np.ndarray]) -> np.ndarray:
-    """``(n, 9)`` float32 from ``{object: (n, 3) colors}``: one-hot of the bin with each block's color."""
+def target_onehot(frame_colors: dict[str, np.ndarray], allow_no_bin: bool = False) -> np.ndarray:
+    """``(n, 9)`` float32 from ``{object: (n, 3) colors}``: one-hot of the bin with each block's color; with
+    ``allow_no_bin`` the 3 values of a block that no bin has the color of are 0."""
     n = len(next(iter(frame_colors.values())))
     out = np.zeros((n, len(BLOCKS), len(BINS)), np.float32)
     bins = np.stack([frame_colors[b] for b in BINS], axis=1)  # (n, 3 bins, 3 rgb)
     for i, block in enumerate(BLOCKS):
         dist = np.abs(bins - frame_colors[block][:, None, :]).max(axis=2)  # (n, 3 bins)
         k = dist.argmin(axis=1)
-        if not np.all(dist[np.arange(n), k] < 1e-4):
+        found = dist[np.arange(n), k] < 1e-4
+        if not np.all(found) and not allow_no_bin:
             raise ValueError(f"{block}: no bin has exactly its color in some frames")
-        out[np.arange(n), i, k] = 1.0
+        out[np.arange(n)[found], i, k[found]] = 1.0
     return out.reshape(n, -1)
 
 
@@ -59,6 +61,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
     ap.add_argument("dst")
+    ap.add_argument("--allow_no_bin", action="store_true", help="some blocks have no bin of their color: 3 zeros")
+    ap.add_argument("--stats_from", default="", help="use this dataset's meta/stats.json: to fine-tune a policy trained"
+                    " on that dataset without changing the scale of its inputs and actions")
     a = ap.parse_args()
     if os.path.exists(a.dst):
         raise SystemExit(f"{a.dst} exists")
@@ -69,7 +74,7 @@ def main() -> None:
     for f in sorted(glob.glob(os.path.join(a.dst, "data", "**", "*.parquet"), recursive=True)):
         d = pd.read_parquet(f)
         colors = {k: np.stack(d[f"object_color.{k}"].values).astype(np.float32) for k in BLOCKS + BINS}
-        extra = target_onehot(colors)
+        extra = target_onehot(colors, a.allow_no_bin)
         state = np.stack(d["observation.state"].values).astype(np.float32)
         d["observation.state"] = list(np.concatenate([state, extra], axis=1))
         replace_file(f, lambda p, d=d: d.to_parquet(p, index=False))
@@ -94,6 +99,8 @@ def main() -> None:
     new = stats_of(extra_all)
     for k, v in new.items():
         stats["observation.state"][k] = list(stats["observation.state"][k]) + v
+    if a.stats_from:
+        stats = json.load(open(os.path.join(a.stats_from, "meta", "stats.json")))
     replace_file(stats_path, lambda p: json.dump(stats, open(p, "w"), indent=4))
 
     for f in sorted(glob.glob(os.path.join(a.dst, "meta", "episodes", "**", "*.parquet"), recursive=True)):

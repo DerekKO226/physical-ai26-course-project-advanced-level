@@ -10,7 +10,8 @@ The assignment of the current episode is kept on the env:
 - ``env.sorting_block_colors[env_id]``: ``{block: color name}``;
 - ``env.sorting_bin_colors[env_id]``: ``{bin: color name}``;
 - ``env.sorting_target_bin``: ``(num_envs, num_blocks)`` long tensor, the index (in ``BIN_NAMES`` order) of the
-  bin each block (in ``BLOCK_NAMES`` order) belongs in.
+  bin each block (in ``BLOCK_NAMES`` order) belongs in, -1 if no bin has its color (Color Matching only): such a
+  block belongs on the table.
 
 Paired demonstrations (``layout_repeats`` = 3): each env keeps its layout (block positions, light) for three
 consecutive episodes, and over those three the bins are assigned as a Latin square, so that every block goes to
@@ -164,7 +165,8 @@ class assign_sorting_colors(ManagerTermBase):
             env.sorting_bin_colors[env_id] = bin_colors
             bin_order = [bin_colors[b] for b in BIN_NAMES]
             for b, block in enumerate(BLOCK_NAMES):
-                env.sorting_target_bin[env_id, b] = bin_order.index(block_colors[block])
+                color = block_colors[block]
+                env.sorting_target_bin[env_id, b] = bin_order.index(color) if color in bin_order else -1
             for name, color in {**block_colors, **bin_colors}.items():
                 _set_diffuse(stage, object_prim_path(env.scene, name, env_id), RGB[color])
         if stored:
@@ -239,14 +241,28 @@ def _inside_bin(env, block: str, bin_index: torch.Tensor, x_range, y_range, z_ra
     return ok
 
 
+OUTER_WALL = 0.015  # m from the x and y ranges of success to the outside of a bin: 1 cm margin and 0.5 cm wall
+TABLE_REST_HEIGHT = 0.05  # m above the bins' floor: the block centers rest at most 0.024 above the table
+
+
 def blocks_in_bins(env, x_range, y_range, z_range) -> torch.Tensor:
-    """``(num_envs, num_blocks)`` bool: each block lies inside the bin of its own color."""
+    """``(num_envs, num_blocks)`` bool: each block lies where it belongs: inside the bin of its own color, or, when no
+    bin has its color (target -1), outside the outer walls of every bin and not lifted."""
     target = getattr(env, "sorting_target_bin", None)
     if target is None:
         target = torch.arange(len(BLOCK_NAMES), device=env.device).repeat(env.num_envs, 1)
-    return torch.stack(
-        [_inside_bin(env, block, target[:, b], x_range, y_range, z_range) for b, block in enumerate(BLOCK_NAMES)], dim=1
+    inside = torch.stack(
+        [_inside_bin(env, block, target[:, b].clamp_min(0), x_range, y_range, z_range)
+         for b, block in enumerate(BLOCK_NAMES)], dim=1
     )
+    no_bin = target < 0
+    if not bool(no_bin.any()):
+        return inside
+    floor = env.scene[BIN_NAMES[0]].data.root_pos_w[:, 2]
+    height = torch.stack([env.scene[b].data.root_pos_w[:, 2] - floor for b in BLOCK_NAMES], dim=1)
+    x_outer, y_outer = ((low - OUTER_WALL, high + OUTER_WALL) for low, high in (x_range, y_range))
+    left = (block_bins(env, x_outer, y_outer, z_range) < 0) & (height.abs() < TABLE_REST_HEIGHT)
+    return torch.where(no_bin, left, inside)
 
 
 def block_bins(env, x_range, y_range, z_range) -> torch.Tensor:
@@ -263,8 +279,13 @@ def block_bins(env, x_range, y_range, z_range) -> torch.Tensor:
 
 
 def all_blocks_sorted(env, x_range, y_range, z_range) -> torch.Tensor:
-    """Success: every block is inside the bin of its own color."""
-    return blocks_in_bins(env, x_range, y_range, z_range).all(dim=1)
+    """Success: every block is inside the bin of its own color. An episode with a block that no bin has the color of is
+    judged only when its time runs out, with that block still on the table."""
+    ok = blocks_in_bins(env, x_range, y_range, z_range).all(dim=1)
+    target = getattr(env, "sorting_target_bin", None)
+    if target is None or not bool((target < 0).any()):
+        return ok
+    return ok & ((target >= 0).all(dim=1) | (env.episode_length_buf >= env.max_episode_length))
 
 
 def sorting_task_text(env, env_id: int) -> str:

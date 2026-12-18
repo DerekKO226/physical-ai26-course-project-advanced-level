@@ -112,7 +112,7 @@ class ToyBlocksColorMatchingEnvCfg(SingleArmFrankaTaskEnvCfg):
     object_references: dict[str, dict[str, str]] = {name: {"name": name} for name in BLOCK_NAMES + BIN_NAMES}
     reference_weights: dict[str, float] = {"name": 1.0}
     color_sets: list[tuple[str, str, str]] = list(TRAIN_COLOR_SETS)
-    color_mode: str = "distinct"  # matching.MODES; two_same and one_same are for evaluation only
+    color_mode: str = "distinct"  # matching.MODES; only distinct and skip are for demonstrations
     block_xy_range: float = 0.05
 
     def __post_init__(self) -> None:
@@ -162,6 +162,13 @@ class ToyBlocksColorMatchingEnvCfg(SingleArmFrankaTaskEnvCfg):
                 assign_matching_colors_event(self.color_sets, self.color_mode),
             ],
         )
+
+
+@configclass
+class ToyBlocksColorMatchingSkipEnvCfg(ToyBlocksColorMatchingEnvCfg):
+    """Demonstrations with blocks that no box has the color of: they stay on the table."""
+
+    color_mode: str = "skip"
 
 
 def look_at_quat(eye, target) -> tuple[float, float, float, float]:
