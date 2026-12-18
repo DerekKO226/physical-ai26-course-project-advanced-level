@@ -13,6 +13,26 @@ the [three-shape control](docs/smolvla_control.md) and a separate
 [hybrid matching experiment](docs/smolvla_audit.md). The hybrid's RGB
 algorithm selects the destination. Its scores measure the complete system.
 
+## Pure SmolVLA results
+
+Both runs use 360 demonstrations covering all ordered three-color layouts.
+Each cell counts episodes satisfying the full task on seed 42. Evaluation
+uses the course simulator and a [queued-action runner](scripts/rollout_cached.py).
+It skips unused observation conversions while SmolVLA executes queued actions.
+
+| Test | [Aligned360](docs/expert_report.md) | [Turns360](docs/turns_report.md) |
+|---|---:|---:|
+| in_distribution | 24/50 | 21/50 |
+| ood_color | 10/50 | 9/50 |
+| same_color_2 | 0/50 | 1/50 |
+| same_color_1 | 0/50 | 0/50 |
+| unmatched_1 | 1/50 | 1/50 |
+| unmatched_3 | 0/50 | 1/50 |
+
+The [additional supervised pilot](docs/repeated_report.md) used repeated-color
+demonstrations and lost 22 previously successful training-color episodes.
+See the [full report](report.md) for error counts and the limits of the comparison.
+
 ## SmolVLA with RGB matching and release spacing
 
 On seed 42 the combined system cleared the 40/50 threshold in each of

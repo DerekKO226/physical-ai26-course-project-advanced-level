@@ -63,7 +63,7 @@ def main():
             gain, loss, p = compare(ref, rows)
             outcomes = Counter(v for r in rows for v in r["outcome"].values())
             score = sum(r["status"] == "succeeded" for r in rows)
-            print(f"{setting} {name} {score}/50 vs {ref_name} +{gain} -{loss} p={p:.4f} {dict(outcomes)}")
+            print(f"{setting} {name} {score}/50 vs {ref_name} +{gain} -{loss} p={p:.4g} {dict(outcomes)}")
 
 
 if __name__ == "__main__":

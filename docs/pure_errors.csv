@@ -95,6 +95,14 @@ Turns360,unmatched_3,bridge_block,50,0,45,0,0,4,1
 Turns360,unmatched_3,cylinder_block,50,0,48,0,0,1,1
 Turns360,unmatched_3,multiplicity_1,150,0,134,0,0,5,11
 Turns360,unmatched_3,triangle_block,50,0,41,0,0,0,9
+Repeated24,in_distribution,all,150,64,80,0,5,1,0
+Repeated24,in_distribution,box_center,50,16,33,0,1,0,0
+Repeated24,in_distribution,box_left,50,14,33,0,3,0,0
+Repeated24,in_distribution,box_right,50,34,14,0,1,1,0
+Repeated24,in_distribution,bridge_block,50,32,17,0,0,1,0
+Repeated24,in_distribution,cylinder_block,50,20,29,0,1,0,0
+Repeated24,in_distribution,multiplicity_1,150,64,80,0,5,1,0
+Repeated24,in_distribution,triangle_block,50,12,34,0,4,0,0
 Repeated24,same_color_2,all,150,53,94,0,2,1,0
 Repeated24,same_color_2,box_center,54,13,40,0,1,0,0
 Repeated24,same_color_2,box_left,44,9,34,0,0,1,0
