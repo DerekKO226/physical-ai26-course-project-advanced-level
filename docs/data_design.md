@@ -107,7 +107,25 @@ positions, the light ranges, the task text and the 60 s limit.
 ## Ablation: all bridge
 
 A second training set and a second copy of every test, with a bridge block in every slot, so that the three blocks
-differ only in color. It asks whether a policy matches colors or leans on the block shapes. The dataset is
+differ only in color.
+
+**Purpose.** Both datasets have the same 120 scenes, and the policies train the same way on each. The only thing that
+changes is the block shapes. The ablation answers two questions:
+
+1. **Colors or shapes.** Does a policy match blocks to boxes by color, or does it lean on the block shapes?
+2. **Shape variety at a fixed data size.** Different block shapes add variety to the samples. With the data fixed at
+   120 episodes, does giving the three blocks different shapes, rather than one shared shape, change how well a
+   policy puts each block into the box of its color?
+
+**Note: in the current datasets the shape is tied to the slot.** In the task's dataset the bridge is always in the
+slot at y = +0.2 m, the cylinder at y = 0 and the triangle at y = -0.2 m. Within one slot, each dataset has only one
+shape. The variety that the task's dataset adds is therefore that the three blocks look different from each other,
+not that one slot shows several shapes. The policies learned a grasp per slot together with its shape: on the shape
+set they were not trained on, 22% to 78% of the blocks in the two changed slots are never grasped
+([model_evaluation.md](model_evaluation.md#all-bridge-ablation)). Question 2 is answered for this kind of variety
+only. Variety within a slot needs a dataset that puts several shapes in each slot.
+
+The dataset is
 [taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge): 120 episodes, 193,800 frames at 60 fps,
 all recorded by the state machine.
 

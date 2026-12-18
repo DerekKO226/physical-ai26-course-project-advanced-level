@@ -63,16 +63,19 @@ SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has 
 | `same_color_2` | 2.0% [0.4, 10.5] | 4.0% [1.1, 13.5] |
 | `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
 | `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
-| `unmatched_3` (earlier design) | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+| `unmatched_3` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
 
-The `unmatched_3` results are of its earlier design (two blocks share one of 2 training colors) and still need a run
-of the current test.
+The same policies trained on the all-bridge ablation (below) succeed in 36% (ACT) and 56% (SmolVLA) of the
+`in_distribution` episodes on all-bridge blocks, a change from round 1 that 50 episodes do not show to be significant,
+and fail the other tests the same way. Every policy fails on the block shapes it was not trained on, because it cannot
+grasp them. [docs/model_evaluation.md](docs/model_evaluation.md) defines how every outcome is judged and has all the
+results.
 
 ### Ablation test
 **Ablation: all bridge.** A second dataset with a bridge block in every slot repeats the scenes of this one episode by
 episode, so the blocks differ only in color. Each evaluation test has an all-bridge eval file too. The dataset is
 [taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge](https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge), 120 episodes paired with
-those of round 1; the results above do not include it. Download it next to the first:
+those of round 1; the table above does not include its results. Download it next to the first:
 
 ```bash
 hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge --repo-type dataset \
