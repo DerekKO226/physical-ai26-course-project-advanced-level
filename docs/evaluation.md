@@ -140,34 +140,13 @@ log against [eval/evaluation.ttl](../eval/evaluation.ttl) with SHACL (`color_ver
 
 A log that breaks a rule is reported and marked "no" under *Follows the test*. Then it prints, per model, under a
 line "Trained on" with a link to the training dataset's Hub page. For logs written before `train_dataset` existed,
-the report reads the training dataset from the checkpoint; it shows "unknown" when the checkpoint is not there:
-
-| Metric | Definition |
-|---|---|
-| Success | Episodes in which every block ends in the box of its color, with the 95% Wilson interval |
-| Gap | Success of `in_distribution` minus the success of the setting, in percentage points |
-| Color matching | Of the blocks in a box, the share in the box of their color (chance: 33% with three boxes); also per block color. A block whose color no box has is never in the box of its color |
-| Placement | Of the blocks whose color a box has, the share in a box |
-| Left on the table | Of the blocks whose color no box has, the share left on the table (`unmatched` settings) |
-| Time | Mean time of the successful episodes |
-| Failures | Failed episodes by cause, see below |
+the report reads the training dataset from the checkpoint; it shows "unknown" when the checkpoint is not there. For
+each test it prints the success rate, the gap to `in_distribution`, color matching (also per block color),
+placement, the blocks left on the table, the time and the failed episodes by cause.
+[model_evaluation.md](model_evaluation.md#how-outcomes-are-judged) defines how every block outcome is judged and how
+each metric is computed.
 
 The coverage of the training data is the `store.py verify` report ([data_collection.md](data_collection.md), step 4).
-
-**Block outcomes and failure causes.** At the end of an episode every block gets one outcome. "In a box" means its
-root is within the outer walls of a box and less than 5 cm above the rim.
-
-| Block outcome | Meaning | Failure cause |
-|---|---|---|
-| `correct` | Inside the box of its color, as the success term checks (1 cm from the inner walls, below the rim) | - |
-| `on_table` | No box has its color, and it ends in no box and not lifted | - |
-| `wrong_box` | In a box of another color, or in any box when no box has its color | wrong box |
-| `placement_error` | In the box of its color, but not inside the 1 cm margin or not below the rim | placement error |
-| `dropped` | Was lifted 2 cm above its resting height, ended outside the boxes | drop during transport |
-| `held` | Lifted when the time ran out | timeout |
-| `not_grasped` | Never lifted, outside the boxes | grasp failure |
-
-A failed episode counts under the first cause in the order of this table that one of its blocks has.
 
 ## 4. Compare with the training data
 
