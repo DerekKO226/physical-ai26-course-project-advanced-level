@@ -8,7 +8,7 @@ from pathlib import Path
 CONDITIONS = ("in_distribution", "ood_color", "same_color_2", "same_color_1",
               "unmatched_1", "unmatched_3")
 LABELS = {"aligned": "Aligned", "vision": "Vision120", "diverse": "Vision360",
-          "turns": "Turns360", "expert": "Aligned360"}
+          "turns": "Turns360", "expert": "Aligned360", "repeated": "Repeated24"}
 
 
 def read(path, setting):
@@ -47,11 +47,17 @@ def main():
         for key, name in LABELS.items():
             path = root / f"{key}_{setting}.jsonl"
             if not path.exists():
-                if setting == CONDITIONS[0] or (args.complete and key in ("turns", "expert")):
+                required = (setting == CONDITIONS[0] and key != "repeated") or (
+                    args.complete and (key in ("turns", "expert") or
+                                       (key == "repeated" and setting in CONDITIONS[2:4])))
+                if required:
                     raise FileNotFoundError(path)
                 continue
             rows = read(path, setting)
-            if ref is None:
+            if key == "repeated":
+                ref = read(root / f"expert_{setting}.jsonl", setting)
+                ref_name = LABELS["expert"]
+            elif ref is None:
                 ref = rows
                 ref_name = name
             gain, loss, p = compare(ref, rows)
