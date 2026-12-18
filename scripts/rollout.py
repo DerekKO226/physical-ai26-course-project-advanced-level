@@ -1232,6 +1232,8 @@ class StepTrace:
             self.rows["obj_quat"].append(
                 np.stack([cpu(scene[n].data.root_quat_w) for n in self.object_names], axis=1).astype(np.float32)
             )
+        if "extra_state" in policy_obs:  # the values appended to the joints in observation.state (matcher targets)
+            self.rows.setdefault("extra_state", []).append(cpu(policy_obs["extra_state"]).astype(np.float32))
         if self.image_every > 0 and self.t % self.image_every == 0:
             d = self.IMAGE_DOWNSAMPLE
             self.image_t.append(self.t)
