@@ -108,6 +108,8 @@ For the plain ACT leave out `--matcher_target` and `--matcher_soft`. Keep `--num
 
 Expected for v2: 50/50, 48/50, 50/50, 50/50. Physics and rendering on another GPU can change single episodes.
 
+Two more sets of runs use the same command: `--seed 123` for the four tests on new scenes (expected 50/50 each), and `t` in `unmatched1 unmatched3` with `--seed 42` for the group's two extra tests (expected 0/50 each: v2 always chooses a box).
+
 ## 6. Tables and statistics (gen, no GPU)
 
 Our logs are in `notes/act/raw/advanced/rollouts/`, so every number can be computed without a simulator:
@@ -128,3 +130,4 @@ python one_per_box.py rollouts/cm_match_same2_s42.jsonl                         
 | training | 180 demonstrations, seed 11; 5 training colors, always 3 different block colors; no validation split |
 | development | seed 7 |
 | test | seed 42, 50 episodes per test. Blind for v1; v2 was designed after v1 failed on same2 with seed 42 |
+| second test | seed 123, 50 episodes per test, v2 only; not used in development |
