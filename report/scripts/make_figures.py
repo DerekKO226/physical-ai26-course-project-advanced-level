@@ -8,6 +8,7 @@ the gitignored outputs/ and stores/ of line A and are skipped when those are mis
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import subprocess
@@ -27,7 +28,7 @@ DEMO = ROOT / "outputs" / "videos" / "episode_000.mp4"
 COVERAGE = ROOT / "stores" / "toy-blocks-color-matching" / "figures"
 
 INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
-COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+COLORS = ["#a8cbf3", "#257de0", "#fbc7ac", "#f47230", "#00b894", "#f2a600"]  # light and dark: 120 and 360 episodes
 plt.rcParams.update({"font.size": 9, "text.color": INK, "axes.labelcolor": MUTED, "xtick.color": MUTED,
                      "ytick.color": MUTED, "axes.edgecolor": "#c2c2c2", "axes.spines.top": False,
                      "axes.spines.right": False, "axes.axisbelow": True, "savefig.dpi": 200,
@@ -50,10 +51,10 @@ def save(fig: plt.Figure, name: str) -> None:
 
 def fig_success() -> None:
     data = json.loads((ROOT / "report" / "data" / "results.json").read_text())
-    series, n, width = data["shared_benchmark"], 50, 0.2
+    series, n, width = data["shared_benchmark"], 50, 0.14
     fig, ax = plt.subplots(figsize=(9, 3.1))
     for i, (row, color) in enumerate(zip(series, COLORS, strict=True)):
-        x = [t + (i - 1.5) * width for t in range(len(data["tests"]))]
+        x = [t + (i - 2.5) * width for t in range(len(data["tests"]))]
         y = [100 * k / n for k in row["successes"]]
         ci = [wilson(k, n) for k in row["successes"]]
         error = [[v - 100 * lo for v, (lo, _) in zip(y, ci, strict=True)],
@@ -62,15 +63,43 @@ def fig_success() -> None:
         ax.errorbar(x, y, yerr=[[max(0, e) for e in side] for side in error], fmt="none", ecolor=MUTED,
                     elinewidth=0.8, capsize=1.5)
         for xi, v, (_, hi) in zip(x, y, ci, strict=True):
-            ax.text(xi, 100 * hi + 1.5, f"{v:.0f}", ha="center", va="bottom", fontsize=7.5)
+            ax.text(xi, 100 * hi + 1.5, f"{v:.0f}", ha="center", va="bottom", fontsize=7)
     ax.set_xticks(range(len(data["tests"])), data["tests"])
     ax.set_ylim(0, 112)
     ax.set_yticks(range(0, 101, 25))
     ax.set_ylabel("success (%)")
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.tick_params(length=0)
-    ax.legend(ncols=4, frameon=False, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    ax.legend(ncols=3, frameon=False, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     save(fig, "fig_success.png")
+
+
+def fig_loss_a() -> None:
+    """Training loss of line A, each point the mean of 1,000 steps (5 logged values)."""
+    runs: dict[str, list[float]] = {}
+    with (ROOT / "report" / "data" / "loss_a.csv").open() as f:
+        for row in csv.DictReader(f):
+            runs.setdefault(row["run"], []).append(float(row["loss"]))
+    fig, axes = plt.subplots(1, 2, figsize=(9, 2.5))
+    panels = [("ACT", "act_cm", COLORS[:2], [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2]),
+              ("SmolVLA", "smolvla_cm", COLORS[2:4], [0.001, 0.002, 0.005, 0.01, 0.02, 0.05])]
+    for ax, (title, name, colors, ticks) in zip(axes, panels, strict=True):
+        for run, label, color in zip(("r1", "r2"), ("120 episodes", "360 episodes"), colors, strict=True):
+            values = runs[f"{name}_{run}"]
+            y = [sum(values[i:i + 5]) / 5 for i in range(0, len(values), 5)]
+            ax.plot(range(1, len(y) + 1), y, color=color, lw=2, label=label, zorder=3 if run == "r1" else 2)
+        ax.set_yscale("log")
+        ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
+        ax.minorticks_off()
+        ax.set_xlim(left=0)
+        ax.set_title(title, fontsize=9)
+        ax.set_xlabel("training step (thousands)")
+        ax.grid(axis="y", color=GRID, lw=0.8)
+        ax.tick_params(length=0)
+        ax.legend(frameon=False, fontsize=8)
+    axes[0].set_ylabel("training loss (log scale)")
+    fig.subplots_adjust(wspace=0.16)
+    save(fig, "fig_loss_a.png")
 
 
 def fig_tests() -> None:
@@ -126,6 +155,7 @@ def fig_coverage() -> None:
 
 if __name__ == "__main__":
     fig_success()
+    fig_loss_a()
     for needs, build in ((CHECK, fig_tests), (DEMO, fig_demo), (COVERAGE, fig_coverage)):
         if needs.exists():
             build()
