@@ -52,21 +52,20 @@ hf download taica-physical-ai-2026fw/toy-blocks-color-matching-01 --repo-type da
 > A distractor is a box whose color no block has.
 
 ### Table of results
-ACT and SmolVLA, trained on round 1, ran through the six tests: ACT succeeds in 46% of the `in_distribution` episodes,
-SmolVLA in 36%, and both in at most 4% once blocks share a color or a block has no box. See
-[docs/model_evaluation.md](docs/model_evaluation.md).
+ACT and SmolVLA ran through the six tests twice: trained on round 1 (120 episodes) and on version 2 of the dataset (360
+episodes). With version 2, SmolVLA rises from 36% to 82% in `in_distribution` and ACT stays at 48%. Both succeed in at
+most 4% once blocks share a color or a block has no box. See [docs/model_evaluation.md](docs/model_evaluation.md).
 
-| Test | ACT | SmolVLA |
-|---|---|---|
-| `in_distribution` | **46.0%** [33.0, 59.6] | 36.0% [24.1, 49.9] |
-| `ood_color` | **34.0%** [22.4, 47.8] | 16.0% [8.3, 28.5] |
-| `same_color_2` | 2.0% [0.4, 10.5] | 4.0% [1.1, 13.5] |
-| `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
-| `unmatched_1` | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
-| `unmatched_3` (earlier design) | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] |
+Success rate over 50 episodes, with the 95% Wilson interval:
 
-The `unmatched_3` results are of its earlier design (two blocks share one of 2 training colors) and still need a run
-of the current test.
+| Test | ACT, round 1 | ACT, version 2 | SmolVLA, round 1 | SmolVLA, version 2 |
+|---|---|---|---|---|
+| `in_distribution` | 46.0% [33.0, 59.6] | 48.0% [34.8, 61.5] | 36.0% [24.1, 49.9] | **82.0%** [69.2, 90.2] |
+| `ood_color` | 34.0% [22.4, 47.8] | **50.0%** [36.6, 63.4] | 16.0% [8.3, 28.5] | 30.0% [19.1, 43.8] |
+| `same_color_2` | 2.0% [0.4, 10.5] | 0.0% [0.0, 7.1] | 4.0% [1.1, 13.5] | 0.0% [0.0, 7.1] |
+| `same_color_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
+| `unmatched_1` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] | 2.0% [0.4, 10.5] | 0.0% [0.0, 7.1] |
+| `unmatched_3` | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] | 0.0% [0.0, 7.1] |
 
 ### Next experiments
 Why do the policies choose the wrong box even in `in_distribution`? [docs/improvement_plan.md](docs/improvement_plan.md)

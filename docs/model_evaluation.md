@@ -1,13 +1,16 @@
 # Model Evaluation: ACT and SmolVLA
 
 Results of the two policies trained on the round 1 dataset, run through the six evaluation tests of
-[evaluation.md](evaluation.md). Run on 2026-12-15 and 2026-12-16. Two new models train on version 2 of the dataset;
-their settings are in [Training on dataset version 2](#training-on-dataset-version-2), and they have not been tested
-yet.
+[evaluation.md](evaluation.md). Run on 2026-12-15 and 2026-12-16. Two new models are trained on version 2 of the
+dataset: see [Training on dataset version 2](#training-on-dataset-version-2) and
+[Results on dataset version 2](#results-on-dataset-version-2). The sections before those two are about round 1.
 
-**In short.** ACT succeeds in 46% of the `in_distribution` episodes and SmolVLA in 36%. Both drop to at most 4% as
-soon as two blocks share a color or a block has no box of its color. Nearly every failure is a block in the wrong box:
-both policies put one block in each box, and match colors only in part.
+**In short, round 1.** ACT succeeds in 46% of the `in_distribution` episodes and SmolVLA in 36%. Both drop to at most
+4% as soon as two blocks share a color or a block has no box of its color. Nearly every failure is a block in the wrong
+box: both policies put one block in each box, and match colors only in part.
+
+**In short, version 2.** SmolVLA rises from 36% to 82% in `in_distribution`, because it matches the colors better. ACT
+stays the same there (48%). Both fail every episode in which blocks share a color or a block has no box of its color.
 
 ## Tests
 
@@ -27,7 +30,8 @@ distractor is a box whose color no block has. The training data has neither dist
 
 **`unmatched_3` ran in its earlier design.** The models ran before commit `07b3032` changed the test. Then it gave the
 blocks 2 training colors, two blocks sharing one, and the boxes the 3 other training colors. Its results below are of
-that design. Its logs fail the spec check of the current test, which the models have not run yet.
+that design, and its logs fail the spec check of the current test. Both models ran the current test on 2026-12-18 and
+succeeded in 0 of 50 episodes; the comparison with version 2 uses those runs.
 
 ## Models
 
@@ -45,7 +49,7 @@ The task text is the environment's: "pick up each block and place it into the bo
 
 ## How it was run
 
-Every test and model ran once with the course project's `scripts/rollout.py` (commit `af0789e`, Isaac Sim 4.5,
+Every test and model ran once with the course project's `scripts/rollout.py` (commit `af0789e`, Isaac Sim 5.1,
 LeRobot 0.4.4) in the simulator, headless with camera rendering, from the root of this folder:
 
 ```bash
@@ -233,3 +237,80 @@ The dataset folder comes from
 **SmolVLA needs `--policy.scheduler_decay_steps`.** LeRobot shortens the cosine schedule when training is shorter than
 the decay steps, but does not lengthen it. Without the flag, the learning rate would reach 2.5e-6 at step 30,000 and
 stay there for the last 60,000 steps.
+
+## Results on dataset version 2
+
+Run on 2026-12-18 with the `v2` weights, as in [How it was run](#how-it-was-run): the same seed, scenes, 10
+environments, `rollout.py` and RTX 4090. Only the checkpoint folders differ
+(`checkpoints/<act or smolvla>-toy-blocks-color-matching-01-v2`). The 12 tests ran one after another in about 5 hours.
+
+**Checks.** All 12 outcome logs pass the spec check of `eval/evaluation.ttl`, and their outcomes match the course's
+rollout logs in all 600 episodes. The colors and block positions are those of the round 1 runs in every episode, so the
+runs can be compared in pairs.
+
+Success rate over 50 episodes, with the 95% Wilson interval:
+
+| Test | ACT, round 1 | ACT, version 2 | SmolVLA, round 1 | SmolVLA, version 2 |
+|---|---|---|---|---|
+| `in_distribution` | 46.0% | 48.0% [34.8, 61.5] | 36.0% | **82.0%** [69.2, 90.2] |
+| `ood_color` | 34.0% | **50.0%** [36.6, 63.4] | 16.0% | 30.0% [19.1, 43.8] |
+| `same_color_2` | 2.0% | 0.0% [0.0, 7.1] | 4.0% | 0.0% [0.0, 7.1] |
+| `same_color_1` | 0.0% | 0.0% [0.0, 7.1] | 0.0% | 0.0% [0.0, 7.1] |
+| `unmatched_1` | 0.0% | 0.0% [0.0, 7.1] | 2.0% | 0.0% [0.0, 7.1] |
+| `unmatched_3` (current design) | 0.0% | 0.0% [0.0, 7.1] | 0.0% | 0.0% [0.0, 7.1] |
+
+Exact McNemar test over the paired episodes (`scripts/eval_report.py --compare`):
+
+| Test | A | B | Only A succeeds | Only B succeeds | p |
+|---|---|---|---|---|---|
+| `in_distribution` | ACT, round 1 | ACT, version 2 | 11 | 12 | 1 |
+| | SmolVLA, round 1 | SmolVLA, version 2 | 3 | 26 | < 0.001 |
+| | ACT, version 2 | SmolVLA, version 2 | 3 | 20 | < 0.001 |
+| `ood_color` | ACT, round 1 | ACT, version 2 | 10 | 18 | 0.19 |
+| | SmolVLA, round 1 | SmolVLA, version 2 | 5 | 12 | 0.14 |
+| | ACT, version 2 | SmolVLA, version 2 | 17 | 7 | 0.06 |
+
+The other metrics of version 2:
+
+| Test | Model | Color matching | Placement | Left on the table | Time (s) |
+|---|---|---|---|---|---|
+| `in_distribution` | ACT | 61.3% (92/150) | 100.0% (150/150) | - | 26.0 |
+| | SmolVLA | 87.9% (131/149) | 99.3% (149/150) | - | 26.2 |
+| `ood_color` | ACT | 65.5% (97/148) | 98.7% (148/150) | - | 26.0 |
+| | SmolVLA | 62.9% (83/132) | 88.0% (132/150) | - | 26.1 |
+| `same_color_2` | ACT | 44.6% (66/148) | 98.7% (148/150) | - | - |
+| | SmolVLA | 55.4% (82/148) | 98.7% (148/150) | - | - |
+| `same_color_1` | ACT | 33.1% (49/148) | 98.7% (148/150) | - | - |
+| | SmolVLA | 36.1% (52/144) | 96.0% (144/150) | - | - |
+| `unmatched_1` | ACT | 38.5% (57/148) | 98.0% (98/100) | 0.0% (0/50) | - |
+| | SmolVLA | 44.8% (65/145) | 96.0% (96/100) | 2.0% (1/50) | - |
+| `unmatched_3` | ACT | 0.0% (0/148) | - | 0.7% (1/150) | - |
+| | SmolVLA | 0.0% (0/144) | - | 4.0% (6/150) | - |
+
+Every failed episode has a block in the wrong box, except 2 grasp failures of SmolVLA in `ood_color`.
+
+The outcome logs now record the box of every block. Episodes by the number of different boxes the blocks ended in:
+
+| Test | Model | 3 boxes | 2 boxes | 1 box | None |
+|---|---|---|---|---|---|
+| `same_color_2` | ACT | 41 | 9 | 0 | 0 |
+| | SmolVLA | 37 | 13 | 0 | 0 |
+| `same_color_1` | ACT | 43 | 7 | 0 | 0 |
+| | SmolVLA | 32 | 16 | 2 | 0 |
+
+**1. SmolVLA learned to match the trained colors.** Its color matching in `in_distribution` rises from 65% to 88%, and
+each of the five colors is at 86% or more. It also places more blocks (91% to 99%).
+
+**2. ACT did not.** It places every block, but its color matching stays at 61%. Of its 26 failed episodes, 12 swap two
+blocks and 10 shift all three. It is right most often for the left box (74%) and least for the center one (50%).
+
+**3. A gain on new colors is not shown.** Both models do better in `ood_color`, but 50 episodes are too few to tell
+(p = 0.19 and 0.14). SmolVLA now drops 52 points from `in_distribution`; it misses 18 of 150 blocks and matches white at
+chance (36%).
+
+**4. Both still put one block in each box.** In `same_color_1` all three blocks belong in one box, but they end in three
+different boxes in 43 (ACT) and 32 (SmolVLA) of 50 episodes. Version 2 has no repeated colors, distractors or blocks
+without a box either, so it gives no example of these tests.
+
+**Limitations.** Version 2 has three times the episodes and the models trained for three times the steps, so the gain of
+SmolVLA cannot be put down to one of them. The [limitations](#limitations) of round 1 also apply, except the last one.
