@@ -187,6 +187,16 @@ def test_box_choice(tmp_path):
     assert all(c.confusion[pair] >= 1 for pair in shifted)
 
 
+@pytest.mark.parametrize("setting", ["same_color_2", "same_color_1"])
+def test_box_choice_has_no_assignment_when_blocks_share_a_color(tmp_path, setting):
+    scenes = plans(setting)
+    log = write_log(tmp_path / "log.jsonl", setting, scenes, box=lambda i, p: dict(zip(BLOCKS, BOXES)))  # one block per box
+    c = box_choice(read_log(log).runs)
+    assert c.assignments == Counter()
+    right = sum(box == target_boxes(p)[b] for p in scenes for b, box in zip(BLOCKS, BOXES))
+    assert sum(r for r, _ in c.per_block.values()) == right and sum(n for _, n in c.per_block.values()) == 150
+
+
 def test_training_counts(make_dataset):
     scenes = plans("in_distribution", 6)
     by_color, by_block = training_counts(make_dataset(scenes))

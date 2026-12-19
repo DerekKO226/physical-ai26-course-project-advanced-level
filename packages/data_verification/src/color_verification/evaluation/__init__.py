@@ -247,7 +247,7 @@ class BoxChoice:
     confusion: Counter
     """(position of the box of the block's color, position of the box it is in) -> blocks."""
     assignments: Counter
-    """Episodes per kind of assignment, of those whose three block colors each have a box."""
+    """Episodes per kind of assignment, of those whose blocks each have a box of their own."""
 
 
 def has_boxes(runs: list[dict]) -> bool:
@@ -278,7 +278,7 @@ def box_choice(runs: list[dict]) -> BoxChoice:
             placed_position[POSITIONS[target[b]]] += 1
             per_position[POSITIONS[target[b]]] += right
             confusion[(POSITIONS[target[b]], POSITIONS[chosen[b]])] += 1
-        if None in target.values():
+        if None in target.values() or len(set(target.values())) < len(blocks):
             continue
         if None in chosen.values():
             kind = "not all in a box"
