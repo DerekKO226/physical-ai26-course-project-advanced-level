@@ -3,7 +3,7 @@
 Run from the repository root in the general shell:
     source scripts/gen_env.sh && python report/scripts/make_figures.py
 Plots recorded numbers and existing images only: no model and no simulator. fig_tests, fig_demo and fig_coverage need
-the gitignored outputs/ and stores/ of line A and are skipped when those are missing.
+the gitignored outputs/ and stores/ of the shared environment and are skipped when those are missing.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
 from PIL import Image  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,7 +29,7 @@ DEMO = ROOT / "outputs" / "videos" / "episode_000.mp4"
 COVERAGE = ROOT / "stores" / "toy-blocks-color-matching" / "figures"
 
 INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
-COLORS = ["#a8cbf3", "#257de0", "#fbc7ac", "#f47230", "#00b894", "#f2a600"]  # light and dark: 120 and 360 episodes
+COLORS = ["#a8cbf3", "#257de0", "#fbc7ac", "#f47230"]  # ACT, SmolVLA; light and dark: 120 and 360 episodes
 plt.rcParams.update({"font.size": 9, "text.color": INK, "axes.labelcolor": MUTED, "xtick.color": MUTED,
                      "ytick.color": MUTED, "axes.edgecolor": "#c2c2c2", "axes.spines.top": False,
                      "axes.spines.right": False, "axes.axisbelow": True, "savefig.dpi": 200,
@@ -49,33 +50,88 @@ def save(fig: plt.Figure, name: str) -> None:
     print("wrote", FIG / name)
 
 
-def fig_success() -> None:
+def fig_ablation() -> None:
+    """Success of the dataset ablation, each policy on the block shapes it was trained on."""
     data = json.loads((ROOT / "report" / "data" / "results.json").read_text())
-    series, n, width = data["shared_benchmark"], 50, 0.14
-    fig, ax = plt.subplots(figsize=(9, 3.1))
-    for i, (row, color) in enumerate(zip(series, COLORS, strict=True)):
+    n, width = 50, 0.14
+    light_act, dark_act, light_vla, dark_vla = COLORS
+    styles = [(light_act, ""), (light_act, "/////"), (dark_act, ""), (light_vla, ""), (light_vla, "/////"), (dark_vla, "")]
+    fig, ax = plt.subplots(figsize=(9, 2.9))
+    for i, (row, (color, hatch)) in enumerate(zip(data["dataset_ablation"], styles, strict=True)):
         x = [t + (i - 2.5) * width for t in range(len(data["tests"]))]
         y = [100 * k / n for k in row["successes"]]
         ci = [wilson(k, n) for k in row["successes"]]
-        error = [[v - 100 * lo for v, (lo, _) in zip(y, ci, strict=True)],
-                 [100 * hi - v for v, (_, hi) in zip(y, ci, strict=True)]]
-        ax.bar(x, y, width * 0.88, color=color, label=row["label"])
-        ax.errorbar(x, y, yerr=[[max(0, e) for e in side] for side in error], fmt="none", ecolor=MUTED,
-                    elinewidth=0.8, capsize=1.5)
+        error = [[max(0, v - 100 * lo) for v, (lo, _) in zip(y, ci, strict=True)],
+                 [max(0, 100 * hi - v) for v, (_, hi) in zip(y, ci, strict=True)]]
+        edge = {light_act: dark_act, light_vla: dark_vla}.get(color, color) if hatch else color
+        ax.bar(x, y, width * 0.88, color=color, hatch=hatch, edgecolor=edge, linewidth=0, label=row["label"])
+        ax.errorbar(x, y, yerr=error, fmt="none", ecolor=MUTED, elinewidth=0.8, capsize=1.5)
         for xi, v, (_, hi) in zip(x, y, ci, strict=True):
             ax.text(xi, 100 * hi + 1.5, f"{v:.0f}", ha="center", va="bottom", fontsize=7)
     ax.set_xticks(range(len(data["tests"])), data["tests"])
-    ax.set_ylim(0, 112)
+    ax.set_ylim(0, 104)
     ax.set_yticks(range(0, 101, 25))
     ax.set_ylabel("success (%)")
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.tick_params(length=0)
-    ax.legend(ncols=3, frameon=False, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0))
-    save(fig, "fig_success.png")
+    ax.legend(ncols=2, frameon=False, fontsize=8, loc="upper right")
+    save(fig, "fig_ablation.png")
+
+
+def fig_architectures() -> None:
+    """The three policy designs: plain, ACT with BlockMatcher, SmolVLA with the RGB matcher."""
+    gray, orange, blue = ("#f3f3f3", "#b5b5b5"), ("#fdeee6", "#f47230"), ("#e8f0fc", "#257de0")
+    fig, ax = plt.subplots(figsize=(10.5, 4.9))
+    ax.set_xlim(-0.5, 100.5)
+    ax.set_ylim(-0.5, 54.5)
+    ax.axis("off")
+
+    def box(x: float, y: float, w: float, h: float, title: str, text: str, style: tuple[str, str]) -> None:
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.6", fc=style[0], ec=style[1],
+                                    lw=1.2))
+        ax.text(x + w / 2, y + h - 0.9, title, ha="center", va="top", fontsize=8.5, weight="bold")
+        ax.text(x + w / 2, y + h - 3.1, text, ha="center", va="top", fontsize=7.5, linespacing=1.25)
+
+    def arrow(*points: tuple[float, float]) -> None:
+        for start, end in zip(points[:-2], points[1:-1], strict=True):
+            ax.plot(*zip(start, end, strict=True), color=MUTED, lw=1.2, solid_capstyle="round")
+        ax.annotate("", points[-1], points[-2], arrowprops={"arrowstyle": "-|>", "color": MUTED, "lw": 1.2,
+                                                            "shrinkA": 0, "shrinkB": 0})
+
+    ax.text(0, 53.2, "(a) Plain policy: the box choice is hidden inside the action network", fontsize=9, va="center")
+    box(0, 44, 22, 7.5, "Images, 9 joint values", "every step; SmolVLA also\nreads the task text", gray)
+    box(58, 44, 18, 7.5, "ACT or SmolVLA", "predicts action chunks", blue)
+    box(82, 44, 18, 7.5, "Actions", "7 joint targets, gripper", gray)
+    arrow((22, 47.7), (58, 47.7))
+    arrow((76, 47.7), (82, 47.7))
+
+    rows = [(22, "(b) ACT + BlockMatcher: a learned choice for all three blocks, trained together with ACT",
+             "BlockMatcher (learned)", "CNN, 6 fixed windows, one shared\nembedding; each block gets\na softmax over the 3 boxes",
+             "images, 9 joints and\n9 probabilities (3 blocks x 3 boxes)", "ACT",
+             "otherwise unchanged;\ntemporal ensembling", "Actions", "7 joint targets, gripper", gray),
+            (0, "(c) SmolVLA + RGB matcher: a hand-written choice, given for the block in turn",
+             "RGB matcher (rule)", "6 fixed regions, normalized RGB;\neach block gets the box with\nthe nearest color",
+             "images, text, 9 joints and 8 values\n(target box, image offset, phase)", "SmolVLA",
+             "otherwise unchanged;\naverages overlaps", "Spaced release",
+             "moves the 2nd and 3rd\nblock in a shared box", orange)]
+    for y, caption, matcher, how, inputs, policy, note, last, end, style in rows:
+        ax.text(0, y + 19.3, caption, fontsize=9, va="center")
+        box(0, y + 8.3, 22, 9.2, "First front image", "start of the episode", gray)
+        box(26, y + 8.3, 27, 9.2, matcher, how, orange)
+        box(0, y, 22, 7, "Images, joint values", "every step", gray)
+        box(26, y, 27, 7, "Policy input", inputs, blue)
+        box(58, y, 18, 7, policy, note, blue)
+        box(82, y, 18, 7, last, end, style)
+        arrow((22, y + 12.9), (26, y + 12.9))
+        arrow((39.5, y + 8.3), (39.5, y + 7))
+        arrow((22, y + 3.5), (26, y + 3.5))
+        arrow((53, y + 3.5), (58, y + 3.5))
+        arrow((76, y + 3.5), (82, y + 3.5))
+    save(fig, "fig_architectures.png")
 
 
 def fig_loss_a() -> None:
-    """Training loss of line A, each point the mean of 1,000 steps (5 logged values)."""
+    """Training loss of the plain policies, each point the mean of 1,000 steps (5 logged values)."""
     runs: dict[str, list[float]] = {}
     with (ROOT / "report" / "data" / "loss_a.csv").open() as f:
         for row in csv.DictReader(f):
@@ -154,7 +210,8 @@ def fig_coverage() -> None:
 
 
 if __name__ == "__main__":
-    fig_success()
+    fig_ablation()
+    fig_architectures()
     fig_loss_a()
     for needs, build in ((CHECK, fig_tests), (DEMO, fig_demo), (COVERAGE, fig_coverage)):
         if needs.exists():
