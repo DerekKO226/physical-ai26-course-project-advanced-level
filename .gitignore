@@ -7,3 +7,6 @@ __pycache__/
 datasets/
 stores/
 outputs/
+
+# GitHub Pages build
+_site/
