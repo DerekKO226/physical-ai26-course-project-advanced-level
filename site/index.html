@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Same-Color Block Sorting Without Color Names in the Instruction</title>
+  <meta name="description" content="A Franka arm puts three blocks into the boxes of the same color, while the instruction names no color. Group 4, Physical AI course project, Advanced Level.">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/script.js" defer></script>
+</head>
+<body>
+
+<header class="hero">
+  <h1>Same-Color Block Sorting<br>Without Color Names in the Instruction</h1>
+  <nav class="links" aria-label="Project links">
+    <ul>
+      <li><a href="https://github.com/DerekKO226/physical-ai26-course-project-advanced-level/blob/main/report/advanced_level_report.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z M14 2v6h6 M9 13h8 M9 17h8"/></svg>Report</a></li>
+      <li><a href="https://github.com/DerekKO226/physical-ai26-course-project-advanced-level">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg>Code</a></li>
+      <li><a href="https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data</a></li>
+      <li><a href="#citation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h4v4c0 3-1.5 5-4 6 M15 7h4v4c0 3-1.5 5-4 6"/></svg>BibTeX</a></li>
+    </ul>
+  </nav>
+</header>
+
+<section class="authors" aria-label="Authors">
+  <ul>
+    <li><a href="https://github.com/DerekKO226">葛岱岩</a></li>
+    <li><a href="https://github.com/remww">向子聰</a></li>
+    <li><a href="https://github.com/daniel1688tw">陳柏夆</a></li>
+  </ul>
+  <p class="affiliation">Group 4 · Physical AI course project, Advanced Level</p>
+</section>
+
+<main>
+
+<section id="about">
+  <h2><a href="#about">About</a></h2>
+  <p>A Franka arm in Isaac Sim must put three blocks into the boxes of the same color. The instruction is always
+  <em>“pick up each block and place it into the box of the same color”</em> and names no color, so the policy has to
+  read the relation between block and box from the image. We ask whether a policy learns “same color” as a relation
+  that transfers to new colors and to blocks that share a color.</p>
+  <p>Plain ACT and SmolVLA move the blocks well but choose the wrong box. With 120 demonstrations they succeed in
+  <strong>46%</strong> and <strong>36%</strong> of the in-distribution episodes, and in <strong>at most 4%</strong>
+  once blocks share a color or a block has no box. We study this failure from two directions.</p>
+  <ol class="directions">
+    <li><strong>Model architecture.</strong> We make the box choice an explicit part of the policy. ACT with a learned
+    matcher and counterfactual training targets solves <strong>198 of 200</strong> episodes of the four proposal tests
+    in its own environment (its plain control: 73). SmolVLA with a hand-written RGB matcher and spaced releases solves
+    <strong>196 of 200</strong> in the shared environment.</li>
+    <li><strong>Dataset features.</strong> With the models fixed, we change the amount of data and the block shapes.
+    Three times the demonstrations and training steps lift SmolVLA to <strong>82%</strong> in distribution but leave
+    ACT at 48%. Block shapes have no measurable effect on color matching, but every grasp is tied to the shape seen in
+    training.</li>
+  </ol>
+  <p>No dataset we tried solves shared colors. Better data improved the kind of scene it shows; only the explicit box
+  choice carried the relation to shared colors.</p>
+</section>
+
+<section id="task">
+  <h2><a href="#task">Task and Tests</a></h2>
+  <p>Three blocks (bridge, cylinder, triangle) and three boxes stand on a table. An episode succeeds when, within
+  60 s, every block is inside the box of its color. One block in a wrong box fails the episode. Training uses red,
+  blue, green, yellow and purple; orange, cyan, pink, brown and white appear only in the tests.</p>
+  <figure>
+    <img src="figures/fig_tests.png" alt="One first frame from each of the six tests, seen from the front camera." loading="lazy">
+    <figcaption>One scene of each test (front camera, first frame). The first scene shows the all-bridge blocks of the
+    shape ablation.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <caption>The six tests: 50 episodes each, seed 42, 60 s. Only the colors change between them.</caption>
+      <thead><tr><th>Test</th><th>Blocks</th><th class="num">Distractor boxes</th><th>Question</th></tr></thead>
+      <tbody>
+        <tr><td><code>in_distribution</code></td><td>3 different training colors</td><td class="num">0</td><td>Basic ability</td></tr>
+        <tr><td><code>ood_color</code></td><td>3 different new colors</td><td class="num">0</td><td>Is it a relation or a list of known colors?</td></tr>
+        <tr><td><code>same_color_2</code></td><td>Two blocks share a training color</td><td class="num">1</td><td>Does each block follow its own color?</td></tr>
+        <tr><td><code>same_color_1</code></td><td>All three share a training color</td><td class="num">2</td><td>Extreme case: one box for all</td></tr>
+        <tr><td><code>unmatched_1</code></td><td>3 training colors, one without a box</td><td class="num">1</td><td>Can it leave a block on the table?</td></tr>
+        <tr><td><code>unmatched_3</code></td><td>3 training colors, none with a box</td><td class="num">3</td><td>The same for all blocks</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="results">
+  <h2><a href="#results">Results</a></h2>
+  <p>Pick a test to compare the policies. Bars show the success rate over 50 episodes, with the Wilson 95% interval.
+  The two groups run in different environments, so compare bars only within a group.</p>
+
+  <div class="explorer">
+    <div class="tabs" role="tablist" aria-label="Test">
+      <button role="tab" data-test="0" aria-selected="true">in_distribution</button>
+      <button role="tab" data-test="1">ood_color</button>
+      <button role="tab" data-test="2">same_color_2</button>
+      <button role="tab" data-test="3">same_color_1</button>
+      <button role="tab" data-test="4">unmatched_1</button>
+      <button role="tab" data-test="5">unmatched_3</button>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw plain"></i>Plain policy</span>
+      <span><i class="sw explicit"></i>Explicit box choice</span>
+    </div>
+    <div id="chart" class="chart" role="img" aria-live="polite"></div>
+    <div id="tooltip" class="tooltip" hidden></div>
+    <details class="table-view">
+      <summary>Show as a table</summary>
+      <div class="table-wrap" id="results-table"></div>
+    </details>
+  </div>
+</section>
+
+<section id="architecture">
+  <h2><a href="#architecture">Direction 1: An Explicit Box Choice</a></h2>
+  <p>On a simpler predecessor task, a plain ACT solved 12/50 episodes, and the same network with the true target boxes
+  in its input solved 50/50. The gap was the decision “which box”, not the motion. Both designs therefore compute the
+  box of each block first and give it to an otherwise unchanged policy.</p>
+  <figure>
+    <img src="figures/fig_architectures.png" alt="Diagram of plain ACT and SmolVLA and of the two designs with a matcher in front of the policy." loading="lazy">
+    <figcaption>The three architectures. Orange: the parts added for the box choice. Blue: the policy.</figcaption>
+  </figure>
+  <div class="cards">
+    <div class="card">
+      <h3>ACT + BlockMatcher</h3>
+      <p>A learned embedding shared by blocks and boxes chooses a box for each block on its own.
+      <strong>Counterfactual targets</strong> then replace the targets with random boxes during training, with action
+      labels from another demonstration. No demonstration was added, and the same-color scores rose from 1 and 0 to
+      <strong>50 of 50</strong>.</p>
+    </div>
+    <div class="card">
+      <h3>SmolVLA + RGB matcher</h3>
+      <p>A hand-written rule picks the nearest normalized RGB box and passes the target of the block in turn to
+      SmolVLA. <strong>Spaced releases</strong> give a shared box room for a second and third block, and
+      <strong>rejection</strong> keeps the gripper open for a block with no matching box.</p>
+    </div>
+  </div>
+  <figure>
+    <img src="figures/fig_rollout_same1_b.jpg" alt="Two rows of frames of a same_color_1 rollout: v1 spreads the blocks, v2 places all three in the green box." loading="lazy">
+    <img src="figures/fig_rollout_novel_b.jpg" alt="Frames of ACT with BlockMatcher v2 sorting orange, cyan and brown blocks." loading="lazy">
+    <figcaption>Rollouts of ACT + BlockMatcher. Top: a <code>same_color_1</code> scene in which every block belongs
+    in the green box. v1 spreads the blocks and times out; v2, trained with counterfactual targets, places all three.
+    Bottom: v2 on new colors (orange, cyan, brown).</figcaption>
+  </figure>
+</section>
+
+<section id="data">
+  <h2><a href="#data">Direction 2: Dataset Features</a></h2>
+  <p>A scripted state machine records every demonstration. A color schedule covers all 60 cases of three of the five
+  training colors on the three shapes, and a planner reads the existing dataset to queue only what is still missing.
+  We added a <strong>Visual Task Object</strong> axis to the course's ontology-based coverage check, and
+  <em>v1</em> meets every requirement.</p>
+  <figure>
+    <img src="figures/fig_demo.png" alt="Frames of the front and wrist cameras of the first demonstration." loading="lazy">
+    <figcaption>Episode 0 of <em>v1</em>: the state machine places the purple bridge, the yellow cylinder and the red
+    triangle in the boxes of their colors.</figcaption>
+  </figure>
+  <figure>
+    <img src="figures/fig_ablation.png" alt="Success of plain ACT and SmolVLA per test for the datasets v1, v2 and all-bridge v1, with 95% intervals." loading="lazy">
+    <figcaption>Success of the plain policies by training dataset (Wilson 95% intervals). The policies trained on
+    <em>all-bridge v1</em> run on all-bridge blocks, the others on the task's blocks.</figcaption>
+  </figure>
+  <ul class="findings">
+    <li><strong>More data helps SmolVLA on the demonstrated kind of scene, but not ACT.</strong> On <em>v2</em>
+    (360 episodes, three times the steps) SmolVLA rises from 36% to 82% in distribution; ACT stays at 48%.</li>
+    <li><strong>Block shapes have no measurable effect on the box choice.</strong> Replacing every block by a bridge
+    changes neither policy significantly on its own shapes.</li>
+    <li><strong>Each grasp is tied to the shape seen in training.</strong> On the other shape set every policy fails,
+    mainly because it never grasps the block.</li>
+    <li><strong>One block per box.</strong> Every demonstration fills each box once, and no plain policy solves more
+    than 2 of 50 episodes once blocks share a color or a block has no box.</li>
+  </ul>
+</section>
+
+<section id="lessons">
+  <h2><a href="#lessons">Lessons</a></h2>
+  <ol>
+    <li><strong>A policy learns the regularity of the data, not the rule in the instruction.</strong> “One block per
+    box” explained every demonstration as well as “same color”, and the policies followed the simpler pattern.</li>
+    <li><strong>Separate the decision from the motion</strong>, in the metrics and in the architecture.</li>
+    <li><strong>A policy can ignore a correct input that the demonstrations never made necessary.</strong>
+    Counterfactual targets broke that correlation without a new demonstration.</li>
+    <li><strong>Coverage specs should also list what the data never shows</strong>, such as shared destinations and
+    distractor boxes.</li>
+  </ol>
+</section>
+
+<section id="resources">
+  <h2><a href="#resources">Resources</a></h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Study</th><th>Datasets</th><th>Checkpoints</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Dataset features</td>
+          <td><a href="https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01"><em>v1</em>, <em>v2</em></a>,
+          <a href="https://huggingface.co/datasets/taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge"><em>all-bridge v1</em></a></td>
+          <td>ACT: <a href="https://huggingface.co/taica-physical-ai-2026fw/act-toy-blocks-color-matching-01"><em>v1</em>, <em>v2</em></a>,
+          <a href="https://huggingface.co/taica-physical-ai-2026fw/act-toy-blocks-color-matching-01-all-bridge"><em>all-bridge v1</em></a><br>
+          SmolVLA: <a href="https://huggingface.co/taica-physical-ai-2026fw/smolvla-toy-blocks-color-matching-01"><em>v1</em>, <em>v2</em></a>,
+          <a href="https://huggingface.co/taica-physical-ai-2026fw/smolvla-toy-blocks-color-matching-01-all-bridge"><em>all-bridge v1</em></a></td>
+        </tr>
+        <tr>
+          <td>ACT + BlockMatcher</td>
+          <td><a href="https://huggingface.co/datasets/Eric-Hong/toyblocks-color-matching-v1"><em>var</em></a></td>
+          <td><a href="https://huggingface.co/Eric-Hong/act-toyblocks-color-matching">act_cm_match_v2</a></td>
+        </tr>
+        <tr>
+          <td>SmolVLA + RGB matcher</td>
+          <td><em>v1</em></td>
+          <td>Not published</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The code runs on top of the <a href="https://github.com/DerekKO226/physical-ai26-course-project">course project</a>
+  in Isaac Sim 5.1 with LeRobot 0.4.4.</p>
+</section>
+
+<section id="citation">
+  <h2><a href="#citation">Citation</a></h2>
+  <p>If you use this work, please cite:</p>
+  <div class="bibtex">
+    <button class="copy" type="button">Copy</button>
+<pre><code>@misc{group4_2026_samecolor,
+  title        = {Same-Color Block Sorting Without Color Names in the Instruction},
+  author       = {葛岱岩 and 向子聰 and 陳柏夆},
+  year         = {2026},
+  howpublished = {\url{https://github.com/DerekKO226/physical-ai26-course-project-advanced-level}},
+  note         = {Group 4, Physical AI course project, Advanced Level}
+}</code></pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Group 4 · Physical AI course project, 2026. The full report, with every table, is in
+  <a href="https://github.com/DerekKO226/physical-ai26-course-project-advanced-level/blob/main/report/advanced_level_report.md"><code>report/advanced_level_report.md</code></a>.</p>
+</footer>
+
+</body>
+</html>

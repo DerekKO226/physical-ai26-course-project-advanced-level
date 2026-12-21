@@ -87,6 +87,20 @@ See
 [docs/data_collection.md](docs/data_collection.md#ablation-all-bridge) and
 [docs/evaluation.md](docs/evaluation.md#ablation-all-bridge).
 
+## Project page
+
+The page in `site/` presents the Advanced Level report on GitHub Pages:
+https://derekko226.github.io/physical-ai26-course-project-advanced-level/. The workflow
+`.github/workflows/pages.yml` publishes it on every push to `main` that changes `site/` or `report/figures/`. It
+needs **Settings → Pages → Source: GitHub Actions** once. The page takes its figures from `report/figures/`; the
+numbers of its results chart are copied by hand from Tables 8 and 9 of the report into `site/assets/script.js`.
+
+To preview it locally:
+
+```bash
+make site && python3 -m http.server 8765 --directory _site
+```
+
 ## How it relates to the course project
 
 The folder has the layout of `physical-ai26-course-project` and runs on top of it. The course project provides the
