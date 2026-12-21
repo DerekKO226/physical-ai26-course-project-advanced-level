@@ -28,12 +28,14 @@ body {
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-h1, h2, h3 { color: var(--heading); line-height: 1.2; }
+h1, h2, h3, h4 { color: var(--heading); line-height: 1.2; }
 h1 { font-size: 44px; margin: 0; }
 h2 { font-size: 40px; margin: 96px 0 24px; }
 h2 a { color: inherit; }
 h2 a:hover { text-decoration: none; }
 h3 { font-size: 24px; margin: 0 0 8px; }
+h3.subhead { margin: 56px 0 16px; }
+h4 { font-size: 20px; margin: 0 0 8px; }
 
 code { font-size: 0.85em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
 

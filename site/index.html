@@ -47,11 +47,11 @@
   <strong>46%</strong> and <strong>36%</strong> of the in-distribution episodes, and in <strong>at most 4%</strong>
   once blocks share a color or a block has no box. We study this failure from two directions.</p>
   <ol class="directions">
-    <li><strong>Model architecture.</strong> We make the box choice an explicit part of the policy. ACT with a learned
+    <li><strong>Direction 1: Model Architecture.</strong> We make the box choice an explicit part of the policy. ACT with a learned
     matcher and counterfactual training targets solves <strong>198 of 200</strong> episodes of the four proposal tests
     in its own environment (its plain control: 73). SmolVLA with a hand-written RGB matcher and spaced releases solves
     <strong>196 of 200</strong> in the shared environment.</li>
-    <li><strong>Dataset features.</strong> With the models fixed, we change the amount of data and the block shapes.
+    <li><strong>Direction 2: Dataset Features.</strong> With the models fixed, we change the amount of data and the block shapes.
     Three times the demonstrations and training steps lift SmolVLA to <strong>82%</strong> in distribution but leave
     ACT at 48%. Block shapes have no measurable effect on color matching, but every grasp is tied to the shape seen in
     training.</li>
@@ -86,6 +86,90 @@
   </div>
 </section>
 
+<section id="training">
+  <h2><a href="#training">Policy Training</a></h2>
+  <p>All studies build on the same two LeRobot models. ACT is the baseline without language; SmolVLA adds
+  vision-language pretraining. The text is the same in training and in every test and names no color, so the match
+  must be found in the images. A matcher adds its result to the joint values, not to the text.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>Common settings of all studies.</caption>
+      <thead><tr><th></th><th>ACT</th><th>SmolVLA</th></tr></thead>
+      <tbody>
+        <tr><td>Inputs</td><td>2 images, 9 joint values</td><td>2 images, 9 joint values, and the text
+          <code>pick up each block and place it into the box of the same color.</code></td></tr>
+        <tr><td>Output</td><td>100-step chunk (7 joint targets, gripper)</td><td>50-step chunk (7 joint targets, gripper)</td></tr>
+        <tr><td>Starting weights</td><td>ImageNet ResNet-18, the rest from scratch</td><td><code>smolvla_base</code>, vision encoder frozen</td></tr>
+        <tr><td>Batch size</td><td>8</td><td>32</td></tr>
+        <tr><td>Optimizer</td><td>AdamW, lr 1e-5, weight decay 1e-4</td><td>AdamW, lr 1e-4, 1,000 warm-up steps, cosine decay</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subhead" id="training-direction-1">Direction 1: Model Architecture</h3>
+  <p>Both designs compute the box of each block first and give it to an otherwise unchanged policy. They differ in
+  how the box is chosen, what the policy receives and what is trained.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>The two designs compared.</caption>
+      <thead><tr><th></th><th>ACT + BlockMatcher</th><th>SmolVLA + RGB matcher</th></tr></thead>
+      <tbody>
+        <tr><td>Color comparison</td><td>Learned: one shared embedding for blocks and boxes</td><td>Rule: nearest normalized RGB</td></tr>
+        <tr><td>Choice</td><td>Every block on its own, so two blocks may share a box</td><td>The same</td></tr>
+        <tr><td>What the policy receives</td><td>The choices of all three blocks, at every step</td><td>The target of the block in turn, with its image offset and a fixed pick schedule (8 values)</td></tr>
+        <tr><td>Training</td><td>Matcher and ACT together from scratch, 200k steps; action loss + cross-entropy on the recorded colors</td><td>SmolVLA fine-tuned on 108 episodes, 15k steps; the rule is not trained</td></tr>
+        <tr><td>Color generalization</td><td>One random hue, saturation and brightness change per image in 80% of the samples</td><td>Built into the rule</td></tr>
+        <tr><td>Added later</td><td>Counterfactual targets (training only)</td><td>Spaced releases and rejection (inference only)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Counterfactual targets.</strong> With the BlockMatcher alone, the demonstrations always have three
+  different targets, so ACT never had to learn that each block depends only on its own. We continue the training for
+  40k steps and change two things: (a) the targets of the blocks not in the hand are often replaced by random boxes;
+  (b) during the carry, the target of the held block is replaced by a random box in half of the samples, with action
+  labels from another demonstration that really goes there. No demonstration was added.</p>
+  <figure>
+    <img src="figures/fig_loss_b.png" alt="Training loss curves of plain ACT and of ACT with BlockMatcher v1, v1x and v2." loading="lazy">
+    <figcaption>Training loss of the ACT study (mean of 1,000 steps). v1: BlockMatcher. v2: v1 + 40k steps with
+    counterfactual targets. v1x: v1 + 40k steps without them.</figcaption>
+  </figure>
+  <p><strong>The loss does not rank the policies.</strong> v1, v2 and the plain ACT end at 0.025 to 0.026. v1x has
+  the lowest loss of all (0.023) and solves no same-color episode, while v2 solves all 100 of seed 42.</p>
+
+  <h3 class="subhead" id="training-direction-2">Direction 2: Dataset Features</h3>
+  <p>This direction keeps the plain policies fixed and changes one feature of the dataset at a time. Each policy is
+  trained once per dataset with seed 1000 and runs the same tests.</p>
+  <ul class="findings">
+    <li><strong>Amount of data:</strong> <em>v1</em> (120 episodes, 106 of 360 color and box orders) against
+    <em>v2</em> (360 episodes, 346 orders). The number of epochs is equal, so the number of steps triples as
+    well.</li>
+    <li><strong>Block shapes:</strong> <em>v1</em> (bridge, cylinder, triangle) against its all-bridge copy,
+    <em>all-bridge v1</em>. Colors, light, start positions and training steps are the same.</li>
+    <li><strong>Shapes at test time:</strong> each of these policies also runs on the other shape set, which shows
+    what it has tied to the shapes.</li>
+  </ul>
+  <div class="table-wrap">
+    <table>
+      <caption>Settings that differ between the datasets.</caption>
+      <thead><tr><th></th><th class="num">ACT</th><th class="num">SmolVLA</th></tr></thead>
+      <tbody>
+        <tr><td>Steps on <em>v1</em></td><td class="num">200,000</td><td class="num">30,000</td></tr>
+        <tr><td>Steps on <em>all-bridge v1</em></td><td class="num">200,000</td><td class="num">30,000</td></tr>
+        <tr><td>Steps on <em>v2</em></td><td class="num">600,000</td><td class="num">90,000</td></tr>
+        <tr><td>Epochs</td><td class="num">8.3</td><td class="num">5.0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure>
+    <img src="figures/fig_loss_a.png" alt="Training loss curves of plain ACT and plain SmolVLA on v1, all-bridge v1 and v2." loading="lazy">
+    <figcaption>Training loss of the plain policies (mean of 1,000 steps). The two panels use different loss
+    functions, so their values cannot be compared.</figcaption>
+  </figure>
+  <p>The loss on <em>v2</em> is higher at the same step, after fewer passes over the data, and ends lower only after
+  the extra steps. The last logged loss falls from 0.0179 to 0.0114 for ACT and from 0.0018 to 0.0010 for SmolVLA.
+  The <em>all-bridge v1</em> runs end close to <em>v1</em> (0.0167 and 0.0015).</p>
+</section>
+
 <section id="results">
   <h2><a href="#results">Results</a></h2>
   <p>Pick a test to compare the policies. Bars show the success rate over 50 episodes, with the Wilson 95% interval.
@@ -111,10 +195,8 @@
       <div class="table-wrap" id="results-table"></div>
     </details>
   </div>
-</section>
 
-<section id="architecture">
-  <h2><a href="#architecture">Direction 1: An Explicit Box Choice</a></h2>
+  <h3 class="subhead" id="architecture">Direction 1: Model Architecture</h3>
   <p>On a simpler predecessor task, a plain ACT solved 12/50 episodes, and the same network with the true target boxes
   in its input solved 50/50. The gap was the decision “which box”, not the motion. Both designs therefore compute the
   box of each block first and give it to an otherwise unchanged policy.</p>
@@ -124,14 +206,14 @@
   </figure>
   <div class="cards">
     <div class="card">
-      <h3>ACT + BlockMatcher</h3>
+      <h4>ACT + BlockMatcher</h4>
       <p>A learned embedding shared by blocks and boxes chooses a box for each block on its own.
       <strong>Counterfactual targets</strong> then replace the targets with random boxes during training, with action
       labels from another demonstration. No demonstration was added, and the same-color scores rose from 1 and 0 to
       <strong>50 of 50</strong>.</p>
     </div>
     <div class="card">
-      <h3>SmolVLA + RGB matcher</h3>
+      <h4>SmolVLA + RGB matcher</h4>
       <p>A hand-written rule picks the nearest normalized RGB box and passes the target of the block in turn to
       SmolVLA. <strong>Spaced releases</strong> give a shared box room for a second and third block, and
       <strong>rejection</strong> keeps the gripper open for a block with no matching box.</p>
@@ -144,10 +226,8 @@
     in the green box. v1 spreads the blocks and times out; v2, trained with counterfactual targets, places all three.
     Bottom: v2 on new colors (orange, cyan, brown).</figcaption>
   </figure>
-</section>
 
-<section id="data">
-  <h2><a href="#data">Direction 2: Dataset Features</a></h2>
+  <h3 class="subhead" id="data">Direction 2: Dataset Features</h3>
   <p>A scripted state machine records every demonstration. A color schedule covers all 60 cases of three of the five
   training colors on the three shapes, and a planner reads the existing dataset to queue only what is still missing.
   We added a <strong>Visual Task Object</strong> axis to the course's ontology-based coverage check, and
@@ -179,11 +259,14 @@
   <ol>
     <li><strong>A policy learns the regularity of the data, not the rule in the instruction.</strong> “One block per
     box” explained every demonstration as well as “same color”, and the policies followed the simpler pattern.</li>
-    <li><strong>Separate the decision from the motion</strong>, in the metrics and in the architecture.</li>
-    <li><strong>A policy can ignore a correct input that the demonstrations never made necessary.</strong>
-    Counterfactual targets broke that correlation without a new demonstration.</li>
-    <li><strong>Coverage specs should also list what the data never shows</strong>, such as shared destinations and
-    distractor boxes.</li>
+    <li><strong>Separate the decision from the motion</strong>, in the metrics and in the architecture. Placement
+    showed that plain ACT put 99% of the blocks into a box; color matching showed that only about 61% were in the
+    right one. A separate matcher that makes the box choice fixed this for different colors.</li>
+    <li><strong>A correct decision does not complete the task if the training distribution has no matching
+    motion.</strong> The BlockMatcher chose the right box in every same-color scene, yet ACT still spread the blocks,
+    as every demonstration does. Counterfactual targets, an augmentation during training, replace a block's target
+    with a random box and borrow the actions of a demonstration that goes there; the same-color scores rose from 1 and
+    0 to 50 of 50. Blocks without a box stayed unsolved, as no demonstration shows that motion.</li>
   </ol>
 </section>
 
