@@ -20,8 +20,8 @@ from isaaclab.managers import ManagerTermBase
 from isaaclab.managers import TerminationTermCfg as DoneTerm
 from isaaclab.utils import configclass
 
-from color_matching.evaluation import SEED, eval_plan
-from color_matching.layout import BLOCK_HEIGHT, BLOCKS, BOXES
+from color_matching.evaluation import SEED, eval_plan, train_dataset
+from color_matching.layout import BLOCKS, BOXES, block_heights
 from color_matching.utils.scene_colors import apply_plan
 from simulator.utils.domain_randomization import _rollout_episode_id
 from simulator.utils.rollout_log import ROLLOUT_LOG_VERSION
@@ -88,6 +88,9 @@ class log_outcomes(ManagerTermBase):
         if rounds is None and "--eval_rounds" in sys.argv[:-1]:
             rounds = sys.argv[sys.argv.index("--eval_rounds") + 1]
         self._scored = int(rounds) if rounds and int(rounds) > 0 else None
+        checkpoint = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--policy_checkpoint_path=")), None)
+        if checkpoint is None and "--policy_checkpoint_path" in sys.argv[:-1]:
+            checkpoint = sys.argv[sys.argv.index("--policy_checkpoint_path") + 1]
         self.path = Path("outputs") / "eval" / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._file = self.path.open("w", buffering=1)
@@ -97,6 +100,8 @@ class log_outcomes(ManagerTermBase):
             "version": ROLLOUT_LOG_VERSION,
             "eval_file": eval_file,
             "setting": env.cfg.setting,
+            "shapes": env.cfg.shapes,
+            "train_dataset": train_dataset(checkpoint),  # None without a checkpoint (e.g. the state machine check)
             "seed": SEED if env.cfg.seed is None else env.cfg.seed,
             "argv": sys.argv,
             "episode_length_s": env.cfg.episode_length_s,
@@ -124,6 +129,7 @@ class log_outcomes(ManagerTermBase):
 
     def _record(self, env, env_id: int, success: bool, lifted_now: torch.Tensor) -> dict:
         plan, target = env.plans[env_id], env.target_box[env_id].tolist()
+        heights = block_heights(env.cfg.shapes)
         inside = inside_boxes(env, **env.cfg.terminations.success.params)[env_id]
         near = in_boxes(env)[env_id]
         outcomes = {}
@@ -143,7 +149,7 @@ class log_outcomes(ManagerTermBase):
             "episode": env.episode_ids[env_id],
             "status": "succeeded" if success else "failed",
             "factors": {
-                "object_position": {b: [*xy, BLOCK_HEIGHT[b] / 2] for b, xy in zip(BLOCKS, plan.block_xy)},
+                "object_position": {b: [*xy, heights[b] / 2] for b, xy in zip(BLOCKS, plan.block_xy)},
                 "lighting": {n: light_values(env.scene, n, [env_id])[0] for n in env.cfg.recorded_light_names},
                 "object_color": dict(zip(BLOCKS + BOXES, plan.block_colors + plan.box_colors)),
             },
@@ -165,7 +171,8 @@ class EvalTerminationsCfg(TerminationsCfg):
 
 @configclass
 class ColorMatchingEvalEnvCfg(ToyBlocksColorMatchingEnvCfg):
-    """The task with the scenes of one test in ``color_matching.evaluation.SETTINGS``; subclasses set ``setting``."""
+    """The task with the scenes of one test in ``color_matching.evaluation.SETTINGS``; subclasses set ``setting``,
+    and ``shapes`` for the all-bridge ablation (the scenes do not depend on it)."""
 
     events: EvalEventCfg = EvalEventCfg()
     terminations: EvalTerminationsCfg = EvalTerminationsCfg()

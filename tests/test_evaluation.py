@@ -1,6 +1,7 @@
 """The evaluation tests: their scenes, eval/evaluation.ttl, the SHACL check of outcome logs, the metrics, and compare."""
 
 import json
+import re
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -9,10 +10,10 @@ import pytest
 from rdflib import Graph
 
 import color_verification  # noqa: F401
-from color_matching.evaluation import EPISODES, SEED, SETTINGS, combinations, eval_plan
+from color_matching.evaluation import EPISODES, SEED, SETTINGS, combinations, eval_plan, train_dataset
 from color_matching.layout import BLOCK_HEIGHT, BLOCKS, BOXES, COLORS
 from color_matching.planner import CollectionPlanner
-from color_verification.evaluation import check_logs, metrics, read_log, wilson
+from color_verification.evaluation import check_logs, metrics, read_log, report, wilson
 from data_verification import compare_store, ingest_dataset
 from data_verification.graph import CP
 
@@ -53,8 +54,12 @@ def test_plan_file_matches_the_code():
     assert declared == SETTINGS
 
 
-def write_log(path, setting, scenes, seed=SEED, outcome=None, length=60.0):
+def write_log(path, setting, scenes, seed=SEED, outcome=None, length=60.0, shapes=None, trained_on=None):
     header = {"setting": setting, "seed": seed, "argv": ["rollout.py"], "episode_length_s": length}
+    if shapes:  # logs written before the field existed have none
+        header["shapes"] = shapes
+    if trained_on:
+        header["train_dataset"] = trained_on
     lines = [{"type": "header", "version": 1, **header}]
     for i, p in enumerate(scenes):
         outcomes = outcome(i) if outcome else {b: "correct" for b in BLOCKS}
@@ -141,3 +146,45 @@ def test_compare_marks_whether_the_training_data_has_the_assignment(make_dataset
     for log, covered in ((seen, True), (unseen, False)):
         comparison = compare_store(store, [spec], [log], write=False).comparisons[0]
         assert comparison.errors == [] and comparison.axes[0].run_covered == {i: covered for i in range(4)}
+
+
+def test_report_keeps_the_all_bridge_ablation_apart(tmp_path):
+    mixed = write_log(tmp_path / "mixed.jsonl", "in_distribution", plans("in_distribution"))
+    bridge = write_log(tmp_path / "bridge.jsonl", "in_distribution", plans("in_distribution"), shapes="all_bridge")
+    logs = [read_log(mixed), read_log(bridge)]
+    assert [(log.shapes, log.group) for log in logs] == [
+        ("mixed", "(no checkpoint)"),
+        ("all_bridge", "(no checkpoint) (shapes: all_bridge)"),
+    ]
+    assert messages([mixed, bridge]) == []
+    text = report(logs, list(SETTINGS), [])
+    assert "## (no checkpoint)\n" in text and "## (no checkpoint) (shapes: all_bridge)\n" in text
+
+
+def test_report_names_the_training_dataset(tmp_path):
+    repo = "taica-physical-ai-2026fw/toy-blocks-color-matching-01-all-bridge"
+    known = write_log(tmp_path / "known.jsonl", "in_distribution", plans("in_distribution"), trained_on=repo)
+    unknown = write_log(tmp_path / "unknown.jsonl", "in_distribution", plans("in_distribution"), shapes="all_bridge")
+    logs = [read_log(known), read_log(unknown)]
+    assert [log.train_dataset for log in logs] == [repo, None]
+    assert messages([known, unknown]) == []  # the new header field does not upset the spec check
+    text = report(logs, list(SETTINGS), [])
+    assert f"## (no checkpoint)\n\nTrained on [{repo}](https://huggingface.co/datasets/{repo})\n" in text
+    assert "## (no checkpoint) (shapes: all_bridge)\n\nTrained on unknown\n" in text
+
+
+def test_train_dataset_reads_the_checkpoint(tmp_path):
+    repo = "taica-physical-ai-2026fw/toy-blocks-color-matching-01"
+    (tmp_path / "train_config.json").write_text(json.dumps({"dataset": {"repo_id": repo}}))
+    assert train_dataset(tmp_path) == train_dataset(str(tmp_path)) == repo
+    assert train_dataset(tmp_path / "missing") is None
+    assert train_dataset("(no checkpoint)") is None
+    assert train_dataset(None) is None
+
+
+def test_run_eval_runs_every_test_with_both_shape_sets():
+    script = (ROOT / "scripts" / "run_eval.sh").read_text()
+    listed = re.search(r"^SETTINGS=\(([^)]*)\)", script, re.MULTILINE).group(1).split()
+    assert listed == list(SETTINGS)
+    for prefix in ("", "all_bridge_"):
+        assert all((ROOT / "eval" / f"color_matching_{prefix}{setting}_eval.py").is_file() for setting in listed)
