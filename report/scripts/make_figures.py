@@ -50,6 +50,13 @@ def save(fig: plt.Figure, name: str) -> None:
     print("wrote", FIG / name)
 
 
+def italic_dataset(label: str) -> str:
+    """'ACT w all-bridge v1' -> 'ACT w ' + the dataset name in italics (mathtext; the hyphen stays upright)."""
+    model, dataset = label.split(" w ")
+    parts = [r"$\mathit{" + part.replace(" ", r"\ ") + "}$" for part in dataset.split("-")]
+    return f"{model} w " + "-".join(parts)
+
+
 def fig_ablation() -> None:
     """Success of the dataset ablation, each policy on the block shapes it was trained on."""
     data = json.loads((ROOT / "report" / "data" / "results.json").read_text())
@@ -64,7 +71,7 @@ def fig_ablation() -> None:
         error = [[max(0, v - 100 * lo) for v, (lo, _) in zip(y, ci, strict=True)],
                  [max(0, 100 * hi - v) for v, (_, hi) in zip(y, ci, strict=True)]]
         edge = {light_act: dark_act, light_vla: dark_vla}.get(color, color) if hatch else color
-        ax.bar(x, y, width * 0.88, color=color, hatch=hatch, edgecolor=edge, linewidth=0, label=row["label"])
+        ax.bar(x, y, width * 0.88, color=color, hatch=hatch, edgecolor=edge, linewidth=0, label=italic_dataset(row["label"]))
         ax.errorbar(x, y, yerr=error, fmt="none", ecolor=MUTED, elinewidth=0.8, capsize=1.5)
         for xi, v, (_, hi) in zip(x, y, ci, strict=True):
             ax.text(xi, 100 * hi + 1.5, f"{v:.0f}", ha="center", va="bottom", fontsize=7)
